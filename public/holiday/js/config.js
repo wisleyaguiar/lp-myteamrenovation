@@ -10,13 +10,13 @@ window.CONFIG = {
   PHONE: "(832) 878-5912",                      // ⚠ P5 van number; confirm
   RESPONSE_HOURS: "24",                         // P7 "Leonardo will call you within 24 hours"
   GOOGLE_REVIEWS_URL: null,                     // ⚠ P6 null = link hidden
-  VSL: {                                        // Vertical 9:16 video (Vimeo), 51 s
+  VSL: {                                        // Vertical 9:16 video (Vimeo), 45 s
     provider: "vimeo",                          // "youtube" | "vimeo" | "wistia" | "mp4"
-    url: "https://vimeo.com/1248473087",        // unlisted video? use https://vimeo.com/ID/HASH
+    url: "https://vimeo.com/1251877228",        // unlisted video? use https://vimeo.com/ID/HASH
     poster: null,                               // cover = assets/img/vsl-poster-* (set in index.html)
     width: 576,
     height: 1024,
-    duration: "51 SEC"                          // label on the cover: WATCH · {duration}
+    duration: "45 SEC"                         // label on the cover: WATCH · {duration}
   },
   META_PIXEL_ID: "1144587204762495",            // Meta Pixel / dataset (MTR)
   GA4_ID: "XX",                                 // ⚠ P9
