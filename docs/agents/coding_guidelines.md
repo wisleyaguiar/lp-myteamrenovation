@@ -6,7 +6,7 @@
 
 ### 1. Prettier formatting
 
-- printWidth 100, semicolons, double quotes, trailing commas everywhere. Formatting stays uniform across the codebase, except `public/blackfriday/` (the static Black Friday LP), which is excluded from ESLint (`eslint.config.js` `ignores`) and Prettier (`.prettierignore`).
+- printWidth 100, semicolons, double quotes, trailing commas everywhere. Formatting stays uniform across the codebase, except `public/holiday/` (the static Holiday Season LP), which is excluded from ESLint (`eslint.config.js` `ignores`) and Prettier (`.prettierignore`).
 - Enforced by `eslint-plugin-prettier/recommended` in `eslint.config.js` and by `.prettierrc`. Run `npm run format`.
 
 ### 2. TypeScript strict + typescript-eslint recommended
@@ -16,7 +16,7 @@
 
 ### 3. No `server-only` package
 
-- TanStack Start does not use the Next.js `server-only` package. Mark server-only code with a `*.server.ts` filename (`src/lib/lead.server.ts`, `src/lib/bf-lead.server.ts`, `src/lib/meta-capi.server.ts`) or with `@tanstack/react-start/server-only`.
+- TanStack Start does not use the Next.js `server-only` package. Mark server-only code with a `*.server.ts` filename (`src/lib/lead.server.ts`, `src/lib/holiday-lead.server.ts`, `src/lib/meta-capi.server.ts`) or with `@tanstack/react-start/server-only`.
 - Enforced by ESLint `no-restricted-imports` (`error`) in `eslint.config.js`.
 
 ### 4. React hooks rules + refresh-safe exports
@@ -50,7 +50,7 @@
 ### 10. Server lead code never throws and never logs PII
 
 - A throw in a lead handler becomes the HTML 500 from `errorMiddleware`, so handlers return `Response` objects. Logs carry event names and `event_id`, never URLs, emails, or phones.
-- Stated in the header comments of `src/lib/lead.server.ts`, `src/lib/bf-lead.server.ts`, and `src/lib/meta-capi.server.ts`. No lint rule enforces it.
+- Stated in the header comments of `src/lib/lead.server.ts`, `src/lib/holiday-lead.server.ts`, and `src/lib/meta-capi.server.ts`. No lint rule enforces it.
 
 ### 11. One zod schema for browser and server
 

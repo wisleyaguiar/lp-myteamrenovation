@@ -17,7 +17,7 @@ const LEAKABLE = [
   CAPI_TOKEN,
   "META_CAPI_ACCESS_TOKEN",
   "LEAD_WEBHOOK_URL",
-  "BF_LEAD_WEBHOOK_URL",
+  "HOLIDAY_LEAD_WEBHOOK_URL",
 ];
 
 let failures = 0;
@@ -89,14 +89,14 @@ const validLead = () => ({
   event_source_url: "https://myteamrenovation.com/",
 });
 
-const validBfLead = () => ({
+const validHolidayLead = () => ({
   first_name: "Smoke",
   phone: "(281) 555-0100",
   zip: "77494",
   email: "",
   project_type: "Replace a tub with a walk-in shower",
   event_id: crypto.randomUUID(),
-  page_url: "https://myteamrenovation.com/blackfriday/",
+  page_url: "https://myteamrenovation.com/holiday/",
   utm_source: "facebook",
   company: "",
   cta: "form",
@@ -121,7 +121,7 @@ const trackingEnv = TRACKING
   : {};
 const app = await startApp(3101, {
   LEAD_WEBHOOK_URL: fakeUrl,
-  BF_LEAD_WEBHOOK_URL: fakeUrl,
+  HOLIDAY_LEAD_WEBHOOK_URL: fakeUrl,
   META_CAPI_ACCESS_TOKEN: CAPI_TOKEN,
   META_CAPI_BASE_URL: metaUrl,
   ...trackingEnv,
@@ -193,28 +193,28 @@ try {
   mode = "OK";
   for (const s of fakeSockets) s.destroy();
 
-  // LP Black Friday (public/blackfriday + /blackfriday/api/lead).
-  const BF = "/blackfriday/api/lead";
-  // Com e sem barra final: o HTML usa caminhos absolutos /blackfriday/…, então nenhum quebra.
-  let bfHtml = "";
-  for (const path of ["/blackfriday", "/blackfriday/"]) {
+  // LP Holiday (public/holiday + /holiday/api/lead).
+  const HOLIDAY = "/holiday/api/lead";
+  // Com e sem barra final: o HTML usa caminhos absolutos /holiday/…, então nenhum quebra.
+  let holidayHtml = "";
+  for (const path of ["/holiday", "/holiday/"]) {
     res = await fetch(`${app.base}${path}?utm_source=fb`, { redirect: "manual" });
-    bfHtml = await res.text();
+    holidayHtml = await res.text();
     check(
       `${path} → 200 com o form e sem caminho relativo`,
       res.status === 200 &&
-        bfHtml.includes('name="project_type"') &&
-        !/(?:href|src|srcset|content)="(?:assets|css|js|privacy|thank-you)\//.test(bfHtml),
+        holidayHtml.includes('name="project_type"') &&
+        !/(?:href|src|srcset|content)="(?:assets|css|js|privacy|thank-you)\//.test(holidayHtml),
       `status ${res.status}`,
     );
   }
   const assets = await Promise.all(
     [
-      "/blackfriday/css/styles.css",
-      "/blackfriday/js/main.js",
-      "/blackfriday/js/config.js",
-      "/blackfriday/thank-you/",
-      "/blackfriday/privacy/",
+      "/holiday/css/styles.css",
+      "/holiday/js/main.js",
+      "/holiday/js/config.js",
+      "/holiday/thank-you/",
+      "/holiday/privacy/",
     ].map((p) => fetch(`${app.base}${p}`).then((r) => r.status)),
   );
   check(
@@ -223,26 +223,44 @@ try {
     assets.join(","),
   );
 
+  // LP Black Friday encerrada: /blackfriday/** → /holiday/** mantendo path e UTMs (vite.config.ts).
+  for (const [from, to] of [
+    ["/blackfriday?utm_source=fb", "/holiday/?utm_source=fb"],
+    ["/blackfriday/?utm_source=fb&utm_campaign=x", "/holiday/?utm_source=fb&utm_campaign=x"],
+    ["/blackfriday/thank-you/?eid=abc", "/holiday/thank-you/?eid=abc"],
+  ]) {
+    res = await fetch(`${app.base}${from}`, { redirect: "manual" });
+    const loc = res.headers.get("location") ?? "";
+    check(`${from} → 307 ${to}`, res.status === 307 && loc.endsWith(to), `${res.status} ${loc}`);
+  }
   before = hits.length;
-  const bf = { ...validBfLead(), email: " Smoke.BF@Example.com " };
-  res = await post(app, bf, BF);
-  const bfSent = hits.length === before + 1 ? JSON.parse(hits.at(-1).body) : {};
-  check("BF lead válido → 200 ok", res.status === 200 && (await res.json()).ok === true);
+  res = await post(app, validHolidayLead(), "/blackfriday/api/lead");
   check(
-    "BF payload ao n8n",
-    bfSent.first_name === "Smoke" &&
-      bfSent.phone === "+12815550100" &&
-      bfSent.email === "smoke.bf@example.com" &&
-      bfSent.project_type === bf.project_type &&
-      bfSent.zip === "77494" &&
-      bfSent.utm_source === "facebook" &&
-      bfSent.event_id === bf.event_id &&
-      !("fbp" in bfSent) &&
-      !Number.isNaN(Date.parse(bfSent.submitted_at)),
-    JSON.stringify(bfSent),
+    "POST da página antiga /blackfriday/api/lead segue o 307 e entrega",
+    res.status === 200 && hits.length === before + 1,
+    `status ${res.status}`,
   );
-  res = await post(app, validBfLead(), BF);
-  check("BF sem e-mail → 200", res.status === 200, `status ${res.status}`);
+
+  before = hits.length;
+  const holiday = { ...validHolidayLead(), email: " Smoke.Holiday@Example.com " };
+  res = await post(app, holiday, HOLIDAY);
+  const holidaySent = hits.length === before + 1 ? JSON.parse(hits.at(-1).body) : {};
+  check("Holiday lead válido → 200 ok", res.status === 200 && (await res.json()).ok === true);
+  check(
+    "Holiday payload ao n8n",
+    holidaySent.first_name === "Smoke" &&
+      holidaySent.phone === "+12815550100" &&
+      holidaySent.email === "smoke.holiday@example.com" &&
+      holidaySent.project_type === holiday.project_type &&
+      holidaySent.zip === "77494" &&
+      holidaySent.utm_source === "facebook" &&
+      holidaySent.event_id === holiday.event_id &&
+      !("fbp" in holidaySent) &&
+      !Number.isNaN(Date.parse(holidaySent.submitted_at)),
+    JSON.stringify(holidaySent),
+  );
+  res = await post(app, validHolidayLead(), HOLIDAY);
+  check("Holiday sem e-mail → 200", res.status === 200, `status ${res.status}`);
 
   for (const [field, value] of [
     ["phone", "555-0100"],
@@ -253,21 +271,21 @@ try {
     ["event_id", "x"],
     ["first_name", " "],
   ]) {
-    res = await post(app, { ...validBfLead(), [field]: value }, BF);
+    res = await post(app, { ...validHolidayLead(), [field]: value }, HOLIDAY);
     const j = await res.json().catch(() => ({}));
     check(
-      `BF ${field} ${JSON.stringify(value)} → 422`,
+      `Holiday ${field} ${JSON.stringify(value)} → 422`,
       res.status === 422 && j.fields?.includes(field),
       `status ${res.status} ${JSON.stringify(j)}`,
     );
   }
   before = hits.length;
-  res = await post(app, { ...validBfLead(), company: "Spam Inc" }, BF);
-  check("BF honeypot → 200 sem n8n", res.status === 200 && hits.length === before);
+  res = await post(app, { ...validHolidayLead(), company: "Spam Inc" }, HOLIDAY);
+  check("Holiday honeypot → 200 sem n8n", res.status === 200 && hits.length === before);
   mode = "FAIL";
-  res = await post(app, validBfLead(), BF);
+  res = await post(app, validHolidayLead(), HOLIDAY);
   mode = "OK";
-  check("BF n8n 500 → 502 (visitante vê 'ligue')", res.status === 502, `status ${res.status}`);
+  check("Holiday n8n 500 → 502 (visitante vê 'ligue')", res.status === 502, `status ${res.status}`);
 
   // Rotas.
   const thanks = await (await fetch(`${app.base}/thank-you`)).text();
@@ -309,7 +327,7 @@ try {
   );
   check(
     "segredos fora do HTML e dos logs",
-    ![home, thanks, bfHtml, app.logs()].some(
+    ![home, thanks, holidayHtml, app.logs()].some(
       (t) => t.includes(SECRET_PATH) || t.includes(CAPI_TOKEN),
     ),
   );
@@ -321,7 +339,7 @@ try {
 const sha = (v) => createHash("sha256").update(v).digest("hex");
 const capi = await startApp(3103, {
   LEAD_WEBHOOK_URL: fakeUrl,
-  BF_LEAD_WEBHOOK_URL: fakeUrl,
+  HOLIDAY_LEAD_WEBHOOK_URL: fakeUrl,
   META_PIXEL_ID: "000000000000000",
   META_CAPI_ACCESS_TOKEN: CAPI_TOKEN,
   META_CAPI_TEST_EVENT_CODE: "TEST_SMOKE",
@@ -364,14 +382,15 @@ try {
     call?.body,
   );
   before = metaHits.length;
-  await post(capi, validBfLead(), "/blackfriday/api/lead");
-  const bfEv = metaHits.length === before + 1 ? JSON.parse(metaHits.at(-1).body).data?.[0] : {};
+  await post(capi, validHolidayLead(), "/holiday/api/lead");
+  const holidayEv =
+    metaHits.length === before + 1 ? JSON.parse(metaHits.at(-1).body).data?.[0] : {};
   check(
-    "CAPI BF sem e-mail: sem em, com ph e event_source_url",
-    !bfEv?.user_data?.em &&
-      bfEv?.user_data?.ph?.[0] === sha("12815550100") &&
-      bfEv?.event_source_url === "https://myteamrenovation.com/blackfriday/",
-    JSON.stringify(bfEv),
+    "CAPI Holiday sem e-mail: sem em, com ph e event_source_url",
+    !holidayEv?.user_data?.em &&
+      holidayEv?.user_data?.ph?.[0] === sha("12815550100") &&
+      holidayEv?.event_source_url === "https://myteamrenovation.com/holiday/",
+    JSON.stringify(holidayEv),
   );
   check(
     "CAPI: sem e-mail ou telefone em claro",
@@ -411,7 +430,7 @@ try {
 }
 
 // Sem LEAD_WEBHOOK_URL → 503.
-const bare = await startApp(3102, { LEAD_WEBHOOK_URL: "", BF_LEAD_WEBHOOK_URL: "" });
+const bare = await startApp(3102, { LEAD_WEBHOOK_URL: "", HOLIDAY_LEAD_WEBHOOK_URL: "" });
 try {
   const res = await post(bare, validLead());
   const j = await res.json().catch(() => ({}));
@@ -420,8 +439,12 @@ try {
     res.status === 503 && j.error === "lead_destination_unavailable",
     `status ${res.status}`,
   );
-  const bfRes = await post(bare, validBfLead(), "/blackfriday/api/lead");
-  check("sem BF_LEAD_WEBHOOK_URL → 503", bfRes.status === 503, `status ${bfRes.status}`);
+  const holidayRes = await post(bare, validHolidayLead(), "/holiday/api/lead");
+  check(
+    "sem HOLIDAY_LEAD_WEBHOOK_URL → 503",
+    holidayRes.status === 503,
+    `status ${holidayRes.status}`,
+  );
 } finally {
   bare.stop();
 }

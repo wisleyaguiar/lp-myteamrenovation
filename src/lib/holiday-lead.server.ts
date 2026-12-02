@@ -1,5 +1,5 @@
-// Lead da LP Black Friday (public/blackfriday): mesma validação do api/lead.php do zip,
-// encaminha ao workflow n8n "LP Black Friday 2026" (→ Kommo) e depois à CAPI.
+// Lead da LP Holiday Season (public/holiday): mesma validação do api/lead.php do zip,
+// encaminha ao workflow n8n "LP Holiday 2026" (→ Kommo) e depois à CAPI.
 // O main.js da LP só aceita HTTP 2xx com { ok: true }. Nunca lança e nunca loga a URL nem o lead.
 import { z } from "zod";
 import { normalizePhoneE164 } from "@/lib/lead.server";
@@ -7,7 +7,7 @@ import { sendCapiLead } from "@/lib/meta-capi.server";
 
 const WEBHOOK_TIMEOUT_MS = 15_000; // o n8n só responde depois do Kommo
 
-const BF_PROJECTS = [
+const HOLIDAY_PROJECTS = [
   "Replace a tub with a walk-in shower",
   "Remodel my master bathroom shower",
   "Fully renovate my master bathroom",
@@ -20,7 +20,7 @@ const cut = (max: number) =>
     .optional()
     .transform((s) => (s ?? "").trim().slice(0, max));
 
-const bfLeadSchema = z.object({
+const holidayLeadSchema = z.object({
   first_name: z.string().trim().min(1).max(60),
   phone: z
     .string()
@@ -37,7 +37,7 @@ const bfLeadSchema = z.object({
     .max(120)
     .refine((v) => v === "" || z.string().email().safeParse(v).success)
     .default(""),
-  project_type: z.enum(BF_PROJECTS),
+  project_type: z.enum(HOLIDAY_PROJECTS),
   event_id: z.string().regex(/^[\w-]{6,64}$/),
   page_url: cut(500),
   fbp: cut(200),
@@ -57,7 +57,7 @@ function json(body: unknown, status: number): Response {
   return Response.json(body, { status, headers: { "cache-control": "no-store" } });
 }
 
-export async function handleBfLead(request: Request): Promise<Response> {
+export async function handleHolidayLead(request: Request): Promise<Response> {
   let raw: unknown;
   try {
     raw = await request.json();
@@ -72,16 +72,16 @@ export async function handleBfLead(request: Request): Promise<Response> {
   const honeypot = (raw as { company?: unknown }).company;
   if (typeof honeypot === "string" && honeypot.trim() !== "") return json({ ok: true }, 200);
 
-  const parsed = bfLeadSchema.safeParse(raw);
+  const parsed = holidayLeadSchema.safeParse(raw);
   if (!parsed.success) {
     const fields = [...new Set(parsed.error.issues.map((i) => String(i.path[0] ?? "body")))];
     return json({ ok: false, error: "invalid", fields }, 422);
   }
   const lead = parsed.data;
 
-  const webhookUrl = process.env.BF_LEAD_WEBHOOK_URL?.trim();
+  const webhookUrl = process.env.HOLIDAY_LEAD_WEBHOOK_URL?.trim();
   if (!webhookUrl) {
-    console.error("bf_lead_destination_unconfigured");
+    console.error("holiday_lead_destination_unconfigured");
     return json({ ok: false, error: "lead_destination_unavailable" }, 503);
   }
 
@@ -94,12 +94,12 @@ export async function handleBfLead(request: Request): Promise<Response> {
       signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS),
     });
     if (!res.ok) {
-      console.error("bf_lead_upstream_error", { status: res.status, event_id: lead.event_id });
+      console.error("holiday_lead_upstream_error", { status: res.status, event_id: lead.event_id });
       return json({ ok: false, error: "crm_failed" }, 502);
     }
   } catch (err) {
     const timeout = err instanceof Error && err.name === "TimeoutError";
-    console.error(timeout ? "bf_lead_upstream_timeout" : "bf_lead_upstream_error", {
+    console.error(timeout ? "holiday_lead_upstream_timeout" : "holiday_lead_upstream_error", {
       event_id: lead.event_id,
     });
     return json(

@@ -1,9 +1,11 @@
 // js/config.js — every client-pending value (XX / ⚠) lives here and only here.
 // Anything left as "XX" is treated as "not set yet" by main.js.
 window.CONFIG = {
-  CAMPAIGN_START: "2026-11-20T00:00:00-06:00",  // P1 start (Houston time): only drives how full the tape bar is
-  CAMPAIGN_END:   "2026-11-29T23:59:59-06:00",  // P1 campaign ends Sun Nov 29, 11:59 PM Houston time
-  CONTRACT_DEADLINE_TEXT: "Nov 20 – Nov 29",     // P2 contract signing window
+  // Holiday Season deadlines (Houston time). The page switches to the next one by itself.
+  // After the last one ends the page shows OFFER ENDED.
+  PHASES: [
+    { start: "2026-12-01T00:00:00-06:00", end: "2026-12-31T23:59:59-06:00", contract: "Dec 1 – Dec 31" }
+  ],
   SPOTS: null,                                  // ⚠ P3 spots before the holidays; null = generic text
   PHONE: "(832) 878-5912",                      // ⚠ P5 van number; confirm
   RESPONSE_HOURS: "24",                         // P7 "Leonardo will call you within 24 hours"
@@ -19,7 +21,7 @@ window.CONFIG = {
   META_PIXEL_ID: "1144587204762495",            // Meta Pixel / dataset (MTR)
   GA4_ID: "XX",                                 // ⚠ P9
   ADOBE_FONTS_KIT: "XX",                        // ⚠ P10 kit id (use.typekit.net/{id}.css); until then: Inter
-  LEAD_ENDPOINT: "api/lead",                   // → /blackfriday/api/lead (src/routes/blackfriday/api/lead.ts)
+  LEAD_ENDPOINT: "api/lead",                   // → /holiday/api/lead (src/routes/holiday/api/lead.ts)
   // ⚠ Reviewer photos. Today they are TEMPORARY stock photos (preview only).
   // Set to false before running ads, or replace assets/img/rv-*-160/320 with the real photos.
   REVIEW_PHOTOS: true

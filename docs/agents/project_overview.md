@@ -6,30 +6,30 @@
 
 ### Purpose
 
-Server-renders the My Team Renovation marketing site (owner-led home remodeling, run by Leonardo Brandão) and forwards consultation leads from `/` and the static `/blackfriday` page to n8n (`src/routes/index.tsx`, `src/routes/api/lead.ts`, `public/blackfriday/index.html`).
+Server-renders the My Team Renovation marketing site (owner-led home remodeling, run by Leonardo Brandão) and forwards consultation leads from `/` and the static `/holiday` page to n8n (`src/routes/index.tsx`, `src/routes/api/lead.ts`, `public/holiday/index.html`).
 
 ### Business problem
 
 - Prospects need a reason to pick an owner-led local firm over a handyman or a large contractor. `ComparisonSection` and `LateLessonsSection` in `src/components/landing/sections.tsx` make that case.
 - The page states the firm's commitments: single bathroom in 5 days, daily cleanups, 1-year warranty, direct contact with the owner (`WHY_BULLETS`, `PRECISION`, `COMPARISON` in `sections.tsx`).
 - Calls to action point visitors to the `#contact` form. `GoldCTA` defaults to `href = "#contact"` (`src/components/landing/primitives.tsx`).
-- Campaign leads need attribution: UTM, `fbclid`, and `gclid` are captured and forwarded with the lead (`src/lib/bf-lead.server.ts`).
+- Campaign leads need attribution: UTM, `fbclid`, and `gclid` are captured and forwarded with the lead (`src/lib/holiday-lead.server.ts`).
 - Ad platforms need the conversion: a browser `Lead` event and a server `Lead` event (Meta CAPI) share one `event_id` (`src/lib/tracking.ts`, `src/lib/meta-capi.server.ts`).
 
 ### Consumers and integrations
 
-| System                                          | Role                                                                                                                                           |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Browser visitors                                | Load `/`, `/thank-you`, `/blackfriday/`; submit the forms; scroll the anchored sections (`#why`, `#services`, `#process`, `#faq`, `#contact`)  |
-| Social and search crawlers                      | Read OG, Twitter, and description meta from `src/routes/__root.tsx` and `src/routes/index.tsx`                                                 |
-| Google Fonts                                    | Serve Playfair Display and Inter, linked in `__root.tsx`                                                                                       |
-| n8n (`LEAD_WEBHOOK_URL`, `BF_LEAD_WEBHOOK_URL`) | Receives lead JSON from `/api/lead` and `/blackfriday/api/lead`                                                                                |
-| Kommo CRM                                       | Receives Black Friday leads through the n8n workflow (`src/lib/bf-lead.server.ts` comment)                                                     |
-| Meta Graph API `v23.0`                          | Receives the server `Lead` event (CAPI) after the n8n 2xx (`src/lib/meta-capi.server.ts`)                                                      |
-| Meta Pixel and GA4 (browser)                    | Receive `PageView`, `Lead`, and VSL events. `/`: when the env IDs are valid (`src/lib/tracking.ts`). `/blackfriday`: Pixel ID from `config.js` |
-| Lovable host (`window.__lovableEvents`)         | Receives errors from the React error boundary (`src/lib/lovable-error-reporting.ts`)                                                           |
-| Lovable preview host                            | Supplies asset binaries to `scripts/download-assets.mjs`                                                                                       |
-| Coolify (`aguiardev.online`)                    | Deploys on push to `main` (`.github/workflows/coolify-deploy.yml`)                                                                             |
+| System                                               | Role                                                                                                                                       |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Browser visitors                                     | Load `/`, `/thank-you`, `/holiday/`; submit the forms; scroll the anchored sections (`#why`, `#services`, `#process`, `#faq`, `#contact`)  |
+| Social and search crawlers                           | Read OG, Twitter, and description meta from `src/routes/__root.tsx` and `src/routes/index.tsx`                                             |
+| Google Fonts                                         | Serve Playfair Display and Inter, linked in `__root.tsx`                                                                                   |
+| n8n (`LEAD_WEBHOOK_URL`, `HOLIDAY_LEAD_WEBHOOK_URL`) | Receives lead JSON from `/api/lead` and `/holiday/api/lead`                                                                                |
+| Kommo CRM                                            | Receives Holiday Season leads through the n8n workflow (`src/lib/holiday-lead.server.ts` comment)                                          |
+| Meta Graph API `v23.0`                               | Receives the server `Lead` event (CAPI) after the n8n 2xx (`src/lib/meta-capi.server.ts`)                                                  |
+| Meta Pixel and GA4 (browser)                         | Receive `PageView`, `Lead`, and VSL events. `/`: when the env IDs are valid (`src/lib/tracking.ts`). `/holiday`: Pixel ID from `config.js` |
+| Lovable host (`window.__lovableEvents`)              | Receives errors from the React error boundary (`src/lib/lovable-error-reporting.ts`)                                                       |
+| Lovable preview host                                 | Supplies asset binaries to `scripts/download-assets.mjs`                                                                                   |
+| Coolify (`aguiardev.online`)                         | Deploys on push to `main` (`.github/workflows/coolify-deploy.yml`)                                                                         |
 
 ### Macro flow
 
@@ -45,19 +45,19 @@ Lead on `/`:
 8. The browser stores `mtr_lead_event_id` in `sessionStorage` and navigates to `/thank-you`. That page fires the browser `Lead` once.
 9. If SSR fails, `renderErrorPage()` returns a 500 HTML page (`src/lib/error-page.ts`).
 
-Lead on `/blackfriday`:
+Lead on `/holiday`:
 
-1. The browser loads the static `public/blackfriday/index.html`. `public/blackfriday/js/config.js` and `public/blackfriday/js/main.js` run. The Pixel ID comes from `config.js`.
-2. On submit, `main.js` collects attribution, sets `event_id`, and POSTs JSON to `api/lead`, which resolves to `/blackfriday/api/lead`.
-3. `handleBfLead` validates (422 on failure) and POSTs to `BF_LEAD_WEBHOOK_URL` (n8n → Kommo).
+1. The browser loads the static `public/holiday/index.html`. `public/holiday/js/config.js` and `public/holiday/js/main.js` run. The Pixel ID comes from `config.js`.
+2. On submit, `main.js` collects attribution, sets `event_id`, and POSTs JSON to `api/lead`, which resolves to `/holiday/api/lead`.
+3. `handleHolidayLead` validates (422 on failure) and POSTs to `HOLIDAY_LEAD_WEBHOOK_URL` (n8n → Kommo).
 4. After an n8n 2xx, `sendCapiLead` posts the Meta `Lead` event. The response is `200 {"ok":true}`.
-5. `main.js` navigates to `/blackfriday/thank-you/?eid=…`. That page fires the browser `Lead` with the same `eid`.
+5. `main.js` navigates to `/holiday/thank-you/?eid=…`. That page fires the browser `Lead` with the same `eid`.
 
 ### Out of scope
 
-- Lead storage and CRM follow-up: this repo stores nothing. n8n and Kommo handle storage (`src/lib/lead.server.ts`, `src/lib/bf-lead.server.ts`).
+- Lead storage and CRM follow-up: this repo stores nothing. n8n and Kommo handle storage (`src/lib/lead.server.ts`, `src/lib/holiday-lead.server.ts`).
 - Asynchronous work: no queue, broker, or cron. Leads POST synchronously to n8n (`src/lib/lead.server.ts`).
-- Other app routes: `src/routes/` holds `__root.tsx`, `index.tsx`, `thank-you.tsx`, and two API routes. The Black Friday pages are static HTML under `public/blackfriday/`.
+- Other app routes: `src/routes/` holds `__root.tsx`, `index.tsx`, `thank-you.tsx`, and two API routes. The Holiday Season pages are static HTML under `public/holiday/`.
 - Contact by email or website: the footer links to `mailto:contact@myteamrenovation.com` and `https://www.myteamrenovation.com` (`src/components/landing/chrome.tsx`).
 
 ## Related documents

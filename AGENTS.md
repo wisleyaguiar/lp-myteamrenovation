@@ -66,7 +66,7 @@ Full rules: [docs/agents/coding_guidelines.md](docs/agents/coding_guidelines.md)
 | Favicon links: `/favicon.ico`, `/favicon.png`, `/apple-touch-icon.png`                                  | `src/routes/__root.tsx` L120-122                                                   |
 | Lead payload contract: zod `leadSchema` and `SERVICE_OPTIONS` in `src/lib/lead-schema.ts`               | none (observed)                                                                    |
 | LP copy and business config live in `src/components/landing/site-data.ts`                               | none (observed)                                                                    |
-| Static Black Friday LP lives in `public/blackfriday/` (plain HTML, CSS, JS; no TanStack route)          | Excluded from `npm run lint` (`eslint.config.js`) and Prettier (`.prettierignore`) |
+| Static Holiday Season LP lives in `public/holiday/` (plain HTML, CSS, JS; no TanStack route)            | Excluded from `npm run lint` (`eslint.config.js`) and Prettier (`.prettierignore`) |
 
 ## 3. Agent Communication & Behavioral Guidelines
 
@@ -108,27 +108,27 @@ npm run build && npm run smoke -- --tracking
 
 Names in `.env.example`. Read at runtime (Coolify environment); changing a value needs redeploy, not rebuild.
 
-| Variable                    | Effect when empty or missing                                                                                            |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `LEAD_WEBHOOK_URL`          | `POST /api/lead` returns 503 `lead_destination_unavailable`; no lead delivered                                          |
-| `BF_LEAD_WEBHOOK_URL`       | `POST /blackfriday/api/lead` returns 503; visitor sees call-us fallback                                                 |
-| `META_CAPI_ACCESS_TOKEN`    | Meta CAPI disabled (needs `META_PIXEL_ID` and this token both set); browser Pixel keeps working                         |
-| `META_CAPI_TEST_EVENT_CODE` | No `test_event_code` sent; when set, events go to Test Events (remove after validation)                                 |
-| `META_PIXEL_ID`             | Root `/` Meta Pixel and CAPI disabled; `/blackfriday` Pixel unaffected (hardcoded in `public/blackfriday/js/config.js`) |
-| `GA4_MEASUREMENT_ID`        | GA4 feature disabled                                                                                                    |
-| `VSL_VIDEO_URL`             | VSL feature disabled                                                                                                    |
+| Variable                    | Effect when empty or missing                                                                                    |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `LEAD_WEBHOOK_URL`          | `POST /api/lead` returns 503 `lead_destination_unavailable`; no lead delivered                                  |
+| `HOLIDAY_LEAD_WEBHOOK_URL`  | `POST /holiday/api/lead` returns 503; visitor sees call-us fallback                                             |
+| `META_CAPI_ACCESS_TOKEN`    | Meta CAPI disabled (needs `META_PIXEL_ID` and this token both set); browser Pixel keeps working                 |
+| `META_CAPI_TEST_EVENT_CODE` | No `test_event_code` sent; when set, events go to Test Events (remove after validation)                         |
+| `META_PIXEL_ID`             | Root `/` Meta Pixel and CAPI disabled; `/holiday` Pixel unaffected (hardcoded in `public/holiday/js/config.js`) |
+| `GA4_MEASUREMENT_ID`        | GA4 feature disabled                                                                                            |
+| `VSL_VIDEO_URL`             | VSL feature disabled                                                                                            |
 
 ### Troubleshooting
 
 | Symptom                                                     | Check                                                                                                                 |
 | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `POST /api/lead` returns 503 `lead_destination_unavailable` | `LEAD_WEBHOOK_URL` unset in runtime env                                                                               |
-| `/blackfriday` form shows call-us fallback                  | `BF_LEAD_WEBHOOK_URL` unset or 503 from `POST /blackfriday/api/lead`                                                  |
+| `/holiday` form shows call-us fallback                      | `HOLIDAY_LEAD_WEBHOOK_URL` unset or 503 from `POST /holiday/api/lead`                                                 |
 | Dev lead webhook never responds                             | Dev URL uses `.../webhook-test/<id>`; responds only while n8n editor listens (`.env.example`)                         |
 | SSR 500 shows HTML error page                               | Inspect `src/server.ts` and `src/lib/error-capture.ts`                                                                |
 | Duplicate Vite plugin errors                                | Remove manually added plugins from `vite.config.ts` (header comment warns of duplicate plugins)                       |
 | Meta CAPI events absent                                     | `META_PIXEL_ID` and `META_CAPI_ACCESS_TOKEN` both set; `src/lib/meta-capi.server.ts` returns early if either is empty |
-| `/blackfriday` Pixel ID wrong or not firing                 | Hardcoded in `public/blackfriday/js/config.js`; loads only off localhost (`public/blackfriday/js/main.js`)            |
+| `/holiday` Pixel ID wrong or not firing                     | Hardcoded in `public/holiday/js/config.js`; loads only off localhost (`public/holiday/js/main.js`)                    |
 | Missing `*.asset.json` stubs or images                      | `npm run assets:download`                                                                                             |
 | Build targets Cloudflare Workers or wrong output            | Check `NITRO_PRESET` (default `node-server`; `vite.config.ts` L11)                                                    |
 
@@ -138,7 +138,8 @@ Names in `.env.example`. Read at runtime (Coolify environment); changing a value
 - Build-time env: `NITRO_PRESET` (`Dockerfile` L12).
 - CI secret name: `COOLIFY_API_TOKEN` (`.github/workflows/coolify-deploy.yml`).
 - Production container: `HOST=0.0.0.0`, `PORT=3000` (`Dockerfile` L21-22).
-- Lead flow: `src/lib/lead.server.ts` (main) and `src/lib/bf-lead.server.ts` (Black Friday) forward to n8n, then fire CAPI after 2xx.
+- Lead flow: `src/lib/lead.server.ts` (main) and `src/lib/holiday-lead.server.ts` (Holiday Season) forward to n8n, then fire CAPI after 2xx.
+- The ended Black Friday LP redirects: `/blackfriday/**` → 307 `/holiday/**`, keeping path and query (POST too) (`nitro.routeRules` in `vite.config.ts`).
 
 ## 5. References
 

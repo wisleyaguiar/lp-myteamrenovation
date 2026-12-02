@@ -6,10 +6,10 @@
 
 ### HTTP endpoints
 
-| Method | Path                    | Auth                                                      | Handler                                                                                   | Success              | Error statuses          |
-| ------ | ----------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------- | -------------------- | ----------------------- |
-| POST   | `/api/lead`             | none (no auth check in handler); honeypot field `company` | `handleLead` in `src/lib/lead.server.ts`, route `src/routes/api/lead.ts`                  | 200 `{ "ok": true }` | 400, 502, 503, 504      |
-| POST   | `/blackfriday/api/lead` | none (no auth check in handler); honeypot field `company` | `handleBfLead` in `src/lib/bf-lead.server.ts`, route `src/routes/blackfriday/api/lead.ts` | 200 `{ "ok": true }` | 400, 422, 502, 503, 504 |
+| Method | Path                | Auth                                                      | Handler                                                                                         | Success              | Error statuses          |
+| ------ | ------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------- | ----------------------- |
+| POST   | `/api/lead`         | none (no auth check in handler); honeypot field `company` | `handleLead` in `src/lib/lead.server.ts`, route `src/routes/api/lead.ts`                        | 200 `{ "ok": true }` | 400, 502, 503, 504      |
+| POST   | `/holiday/api/lead` | none (no auth check in handler); honeypot field `company` | `handleHolidayLead` in `src/lib/holiday-lead.server.ts`, route `src/routes/holiday/api/lead.ts` | 200 `{ "ok": true }` | 400, 422, 502, 503, 504 |
 
 - Each route defines only a `POST` handler (`server: { handlers: { POST: ... } }`).
 - Both handlers parse JSON with `request.json()`. Both return `cache-control: no-store`.
@@ -79,9 +79,9 @@ Check order: parse JSON → must be an object → honeypot `company` → `leadSc
 
 - CAPI failure logs `capi_failed` only. The response stays 200.
 
-### POST /blackfriday/api/lead
+### POST /holiday/api/lead
 
-Request: JSON object validated by `bfLeadSchema` (`src/lib/bf-lead.server.ts`). Not `.strict()`: unknown keys are dropped.
+Request: JSON object validated by `holidayLeadSchema` (`src/lib/holiday-lead.server.ts`). Not `.strict()`: unknown keys are dropped.
 
 | Field                                                                                                  | Rule                                                                                                                  |
 | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
@@ -96,7 +96,7 @@ Request: JSON object validated by `bfLeadSchema` (`src/lib/bf-lead.server.ts`). 
 
 Attribution fields are truncated, never rejected.
 
-Request example (fixture `validBfLead()` in `scripts/smoke.mjs`; `cta` is not in the schema and is dropped):
+Request example (fixture `validHolidayLead()` in `scripts/smoke.mjs`; `cta` is not in the schema and is dropped):
 
 ```json
 {
@@ -106,14 +106,14 @@ Request example (fixture `validBfLead()` in `scripts/smoke.mjs`; `cta` is not in
   "email": "",
   "project_type": "Replace a tub with a walk-in shower",
   "event_id": "5d0e7a1b-9c2f-4e8a-b6d3-1f4a7c9e2b80",
-  "page_url": "https://myteamrenovation.com/blackfriday/",
+  "page_url": "https://myteamrenovation.com/holiday/",
   "utm_source": "facebook",
   "company": "",
   "cta": "form"
 }
 ```
 
-Forwarded to the `BF_LEAD_WEBHOOK_URL` n8n webhook (→ Kommo): every parsed field except `fbp` and `fbc`, plus `submitted_at`.
+Forwarded to the `HOLIDAY_LEAD_WEBHOOK_URL` n8n webhook (→ Kommo): every parsed field except `fbp` and `fbc`, plus `submitted_at`.
 
 | Case                                     | Status | Body                                                                     | n8n called | Meta CAPI |
 | ---------------------------------------- | ------ | ------------------------------------------------------------------------ | ---------- | --------- |
@@ -121,8 +121,8 @@ Forwarded to the `BF_LEAD_WEBHOOK_URL` n8n webhook (→ Kommo): every parsed fie
 | `company` non-empty                      | 200    | `{"ok":true}`                                                            | no         | no        |
 | Schema fails                             | 422    | `{"ok":false,"error":"invalid","fields":["zip"]}` (all failing keys)     | no         | no        |
 
-Check order: parse JSON → must be an object → honeypot `company` → `bfLeadSchema`. An invalid body with `company` filled returns 200.
-| `BF_LEAD_WEBHOOK_URL` unset | 503 | `{"ok":false,"error":"lead_destination_unavailable"}` | no | no |
+Check order: parse JSON → must be an object → honeypot `company` → `holidayLeadSchema`. An invalid body with `company` filled returns 200.
+| `HOLIDAY_LEAD_WEBHOOK_URL` unset | 503 | `{"ok":false,"error":"lead_destination_unavailable"}` | no | no |
 | n8n non-2xx | 502 | `{"ok":false,"error":"crm_failed"}` | yes | no |
 | n8n no response in 15 s | 504 | `{"ok":false,"error":"upstream_timeout"}` | yes | no |
 | Network error | 502 | `{"ok":false,"error":"crm_failed"}` | yes | no |
@@ -146,15 +146,16 @@ Response example (env from `npm run smoke -- --tracking` in `scripts/smoke.mjs`)
 
 ### Page routes and static responses
 
-| Method | Path                      | Response                                                                                                                                |
-| ------ | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/`                       | SSR landing page (`src/routes/index.tsx`)                                                                                               |
-| GET    | `/thank-you`              | SSR page, `robots` `noindex` (`src/routes/thank-you.tsx`)                                                                               |
-| GET    | `/blackfriday/`           | static `public/blackfriday/index.html`; no TanStack route                                                                               |
-| GET    | `/blackfriday/thank-you/` | static `public/blackfriday/thank-you/index.html`; the Black Friday client redirects here with `?eid=` (`public/blackfriday/js/main.js`) |
-| GET    | `/blackfriday/privacy/`   | static `public/blackfriday/privacy/index.html`                                                                                          |
-| GET    | unknown path              | 404 `NotFoundComponent` (`src/routes/__root.tsx`)                                                                                       |
-| GET    | any, on SSR failure       | 500 `text/html; charset=utf-8` from `renderErrorPage()` (`src/lib/error-page.ts`)                                                       |
+| Method | Path                  | Response                                                                                                                          |
+| ------ | --------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/`                   | SSR landing page (`src/routes/index.tsx`)                                                                                         |
+| GET    | `/thank-you`          | SSR page, `robots` `noindex` (`src/routes/thank-you.tsx`)                                                                         |
+| GET    | `/holiday/`           | static `public/holiday/index.html`; no TanStack route                                                                             |
+| GET    | `/holiday/thank-you/` | static `public/holiday/thank-you/index.html`; the Holiday Season client redirects here with `?eid=` (`public/holiday/js/main.js`) |
+| GET    | `/holiday/privacy/`   | static `public/holiday/privacy/index.html`                                                                                        |
+| ANY    | `/blackfriday/**`     | 307 to `/holiday/**`, path and query kept (`nitro.routeRules` in `vite.config.ts`); old Black Friday LP ended                     |
+| GET    | unknown path          | 404 `NotFoundComponent` (`src/routes/__root.tsx`)                                                                                 |
+| GET    | any, on SSR failure   | 500 `text/html; charset=utf-8` from `renderErrorPage()` (`src/lib/error-page.ts`)                                                 |
 
 - Static files: `/favicon.ico`, `/favicon.png`, `/apple-touch-icon.png` (`public/`).
 - No message queue or async endpoints (see `dependencies.md`).

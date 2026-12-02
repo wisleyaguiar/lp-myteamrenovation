@@ -1,4 +1,4 @@
-/* MTR · Black Friday Shower LP — vanilla JS, no deps. */
+/* MTR · Holiday Season Shower LP — vanilla JS, no deps. */
 (function () {
   'use strict';
   var C = window.CONFIG || {};
@@ -23,6 +23,15 @@
     var l = document.createElement('link');
     l.rel = 'stylesheet'; l.href = 'https://use.typekit.net/' + C.ADOBE_FONTS_KIT + '.css';
     document.head.appendChild(l);
+  }
+
+  /* ---------- Current deadline (PHASES in config.js) ---------- */
+  var PH = C.PHASES || [];
+  if (PH.length) {
+    var nowT = Date.now(), cur = PH[PH.length - 1];
+    for (var pi = 0; pi < PH.length; pi++) { if (nowT <= Date.parse(PH[pi].end)) { cur = PH[pi]; break; } }
+    C.CAMPAIGN_START = cur.start; C.CAMPAIGN_END = cur.end; C.CONTRACT_DEADLINE_TEXT = cur.contract;
+    C.FINAL_END = PH[PH.length - 1].end;
   }
 
   /* ---------- CONFIG → page ---------- */
@@ -54,7 +63,8 @@
   function tick() {
     var now = Date.now();
     var hasEnd = !isNaN(end);
-    var ended = hasEnd && now > end;
+    var ended = hasEnd && now > Date.parse(C.FINAL_END || C.CAMPAIGN_END);
+    if (hasEnd && !ended && now > end) { location.reload(); return; } // next deadline started
     var p = 0, label, short;
     if (hasEnd) {
       var s = isNaN(start) ? now : start;

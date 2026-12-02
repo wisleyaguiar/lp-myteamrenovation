@@ -12,7 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ThankYouRouteImport } from './routes/thank-you'
 import { Route as ApiLeadRouteImport } from './routes/api/lead'
-import { Route as BlackfridayApiLeadRouteImport } from './routes/blackfriday/api/lead'
+import { Route as HolidayApiLeadRouteImport } from './routes/holiday/api/lead'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -29,9 +29,9 @@ const ApiLeadRoute = ApiLeadRouteImport.update({
   path: '/api/lead',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BlackfridayApiLeadRoute = BlackfridayApiLeadRouteImport.update({
-  id: '/blackfriday/api/lead',
-  path: '/blackfriday/api/lead',
+const HolidayApiLeadRoute = HolidayApiLeadRouteImport.update({
+  id: '/holiday/api/lead',
+  path: '/holiday/api/lead',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -39,34 +39,34 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/thank-you': typeof ThankYouRoute
   '/api/lead': typeof ApiLeadRoute
-  '/blackfriday/api/lead': typeof BlackfridayApiLeadRoute
+  '/holiday/api/lead': typeof HolidayApiLeadRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/thank-you': typeof ThankYouRoute
   '/api/lead': typeof ApiLeadRoute
-  '/blackfriday/api/lead': typeof BlackfridayApiLeadRoute
+  '/holiday/api/lead': typeof HolidayApiLeadRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/thank-you': typeof ThankYouRoute
   '/api/lead': typeof ApiLeadRoute
-  '/blackfriday/api/lead': typeof BlackfridayApiLeadRoute
+  '/holiday/api/lead': typeof HolidayApiLeadRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/thank-you' | '/api/lead' | '/blackfriday/api/lead'
+  fullPaths: '/' | '/thank-you' | '/api/lead' | '/holiday/api/lead'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/thank-you' | '/api/lead' | '/blackfriday/api/lead'
-  id: '__root__' | '/' | '/thank-you' | '/api/lead' | '/blackfriday/api/lead'
+  to: '/' | '/thank-you' | '/api/lead' | '/holiday/api/lead'
+  id: '__root__' | '/' | '/thank-you' | '/api/lead' | '/holiday/api/lead'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ThankYouRoute: typeof ThankYouRoute
   ApiLeadRoute: typeof ApiLeadRoute
-  BlackfridayApiLeadRoute: typeof BlackfridayApiLeadRoute
+  HolidayApiLeadRoute: typeof HolidayApiLeadRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -92,11 +92,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiLeadRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/blackfriday/api/lead': {
-      id: '/blackfriday/api/lead'
-      path: '/blackfriday/api/lead'
-      fullPath: '/blackfriday/api/lead'
-      preLoaderRoute: typeof BlackfridayApiLeadRouteImport
+    '/holiday/api/lead': {
+      id: '/holiday/api/lead'
+      path: '/holiday/api/lead'
+      fullPath: '/holiday/api/lead'
+      preLoaderRoute: typeof HolidayApiLeadRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -106,7 +106,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ThankYouRoute: ThankYouRoute,
   ApiLeadRoute: ApiLeadRoute,
-  BlackfridayApiLeadRoute: BlackfridayApiLeadRoute,
+  HolidayApiLeadRoute: HolidayApiLeadRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

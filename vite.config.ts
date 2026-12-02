@@ -6,10 +6,16 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+// Fora do literal: o tipo da Lovable não lista routeRules, mas ela repassa tudo ao Nitro.
+const nitro = {
+  preset: process.env.NITRO_PRESET || "node-server",
+  // LP Black Friday encerrada: tudo em /blackfriday vai para /holiday com path e UTMs.
+  // 307 (padrão) mantém o POST de quem ainda tem a página antiga aberta.
+  routeRules: { "/blackfriday/**": { redirect: "/holiday/**" } },
+};
+
 export default defineConfig({
-  nitro: {
-    preset: process.env.NITRO_PRESET || "node-server",
-  },
+  nitro,
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this

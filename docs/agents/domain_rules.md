@@ -9,7 +9,7 @@
 - Brand: My Team Renovation, an owner-led, locally owned, family-operated home remodeling business. Leonardo Brandão is the owner (`src/routes/__root.tsx` meta; `README.md`).
 - Services offered: bathroom, flooring, kitchen, custom carpentry, general repairs and painting (`SERVICE_OPTIONS` in `src/lib/lead-schema.ts`).
 - Commitments stated on the page: single bathroom in 5 days, daily cleanups, 1-year warranty, fixed price with change orders (`src/components/landing/sections.tsx`, `src/components/landing/interactive.tsx`).
-- Lead intake: two forms. `/` uses `ContactFormSection` (`src/components/landing/interactive.tsx`). `/blackfriday` uses the static form in `public/blackfriday/js/main.js`. Both POST JSON to a server route that forwards to n8n. This repo stores no leads.
+- Lead intake: two forms. `/` uses `ContactFormSection` (`src/components/landing/interactive.tsx`). `/holiday` uses the static form in `public/holiday/js/main.js`. Both POST JSON to a server route that forwards to n8n. This repo stores no leads.
 
 ### Lead schema (`/` form)
 
@@ -71,9 +71,9 @@ Check order: parse JSON → object check → honeypot → `leadSchema`. An inval
 - Meta CAPI Lead fires only after n8n 2xx (`src/lib/lead.server.ts`). CAPI failure logs only and never changes the response.
 - CAPI user data: `client_user_agent`, `fbp`, `fbc`, `em` (SHA-256 of trimmed lowercase email), `ph` (SHA-256 of digits, with country code `1` added to 10-digit numbers). Source: `src/lib/meta-capi.server.ts`.
 
-### Black Friday lead rules (`POST /blackfriday/api/lead`)
+### Holiday Season lead rules (`POST /holiday/api/lead`)
 
-Source: `src/lib/bf-lead.server.ts`.
+Source: `src/lib/holiday-lead.server.ts`.
 
 | Field                                                                                         | Rule                                 | Failure                     |
 | --------------------------------------------------------------------------------------------- | ------------------------------------ | --------------------------- |
@@ -86,23 +86,23 @@ Source: `src/lib/bf-lead.server.ts`.
 | attribution (`utm_*`, `fbclid`, `gclid`, `page_url`, `landing_url`, `referrer`, `fbp`, `fbc`) | optional, truncated                  | never rejected              |
 
 - Honeypot: non-empty `company` → 200 `{"ok":true}`, nothing forwarded.
-- Forward: all parsed fields except `fbp` and `fbc`, plus `submitted_at`, sent to `BF_LEAD_WEBHOOK_URL` (timeout 15 s; n8n replies only after Kommo).
+- Forward: all parsed fields except `fbp` and `fbc`, plus `submitted_at`, sent to `HOLIDAY_LEAD_WEBHOOK_URL` (timeout 15 s; n8n replies only after Kommo).
 - CAPI: sent after the n8n 2xx. `eventSourceUrl` = `page_url`. `em` is omitted when email is empty.
-- Client (`public/blackfriday/js/main.js`): reads `api/lead` from `public/blackfriday/js/config.js` (`LEAD_ENDPOINT`). Only an HTTP 2xx with `ok: true` redirects to `thank-you/?eid=`. Any other result shows a call-to-phone message.
-- `/` and `/blackfriday` differ on validation: `/` returns 400 with one field. `/blackfriday` returns 422 with every failing field.
+- Client (`public/holiday/js/main.js`): reads `api/lead` from `public/holiday/js/config.js` (`LEAD_ENDPOINT`). Only an HTTP 2xx with `ok: true` redirects to `thank-you/?eid=`. Any other result shows a call-to-phone message.
+- `/` and `/holiday` differ on validation: `/` returns 400 with one field. `/holiday` returns 422 with every failing field.
 
 ### Browser Lead dedupe
 
 - `/`: `thank-you.tsx` reads `mtr_lead_event_id` from `sessionStorage`, removes it, then calls `trackLead(id)`. A reload or direct visit fires nothing (`src/routes/thank-you.tsx`).
 - `trackLead` fires `fbq('track','Lead',{},{eventID})` and `gtag('event','generate_lead')` once per event id per page load (`src/lib/tracking.ts`).
 - Same `event_id` goes to Meta CAPI on the server, so the browser and server Lead events dedupe on Meta's side.
-- `/blackfriday/thank-you/?eid=`: `main.js` fires `fbq('track','Lead',{},{eventID: eid})` and `gtag('event','generate_lead',{event_id: eid})` once per `eid`. Dedupe key `mtr_lead_fired_<eid>` is checked in `sessionStorage` then `localStorage`; it is written to both after firing, so a reload fires nothing (`public/blackfriday/js/main.js`).
+- `/holiday/thank-you/?eid=`: `main.js` fires `fbq('track','Lead',{},{eventID: eid})` and `gtag('event','generate_lead',{event_id: eid})` once per `eid`. Dedupe key `mtr_lead_fired_<eid>` is checked in `sessionStorage` then `localStorage`; it is written to both after firing, so a reload fires nothing (`public/holiday/js/main.js`).
 
 ### Tracking gating
 
 - `/` (main LP): Meta Pixel loads only when `META_PIXEL_ID` matches `^\d{5,20}$`. GA4 loads only when `GA4_MEASUREMENT_ID` matches `^G-[A-Z0-9]{4,20}$`. Invalid values become `null` (`src/lib/public-config.ts`).
-- `/blackfriday` (static LP): the Pixel ID is hardcoded in `public/blackfriday/js/config.js` (`META_PIXEL_ID`), not read from the env var. Pixel and GA4 load only when the host is not localhost/127.0.0.1/[::1] and the ID is set (`public/blackfriday/js/main.js`).
-- Server CAPI (both forms) is controlled by the env vars `META_PIXEL_ID` and `META_CAPI_ACCESS_TOKEN` (both required, `src/lib/meta-capi.server.ts`). It does not read `config.js`, so the Black Friday browser Pixel and the server CAPI can use different IDs.
+- `/holiday` (static LP): the Pixel ID is hardcoded in `public/holiday/js/config.js` (`META_PIXEL_ID`), not read from the env var. Pixel and GA4 load only when the host is not localhost/127.0.0.1/[::1] and the ID is set (`public/holiday/js/main.js`).
+- Server CAPI (both forms) is controlled by the env vars `META_PIXEL_ID` and `META_CAPI_ACCESS_TOKEN` (both required, `src/lib/meta-capi.server.ts`). It does not read `config.js`, so the Holiday Season browser Pixel and the server CAPI can use different IDs.
 - Scripts are injected by the root route `head` (`src/routes/__root.tsx`). With no ID configured, no script is added.
 - VSL URL (`VSL_VIDEO_URL`) must parse as `https:`, else `null`.
 - VSL events: play fires once. Progress fires at 25, 50, 75, and 95 percent of duration, each once per page load (`src/components/landing/vsl.tsx`, `src/lib/tracking.ts`).
