@@ -101,6 +101,12 @@ Source: `src/lib/holiday-lead.server.ts`.
 - Budget slider `#f-budget`: min 8000, max 50000, step 1000, default 20000. The label shows `$20K`; at the max it shows `$50K+`.
 - Offer (`<title>` and description meta in `public/holiday/index.html`): 15% off any shower renovation this Holiday Season, new shower in up to five working days, Katy, TX.
 
+### Out-of-area tag (n8n, not in this repo)
+
+- Both n8n workflows ("LP My Team Renovation" for `/`, "LP Holiday 2026" for `/holiday`) add the Kommo tag `Out of area` when `zip` does not start with `77` (Houston region). The lead is still created; nothing is rejected.
+- The rule lives in the `jsonBody` of the "Kommo - Criar lead e contato" node, not in the app. The app accepts any 5-digit ZIP.
+- Added 2026-12-18 after out-of-area spam reached the `/` form. `77` is a broad prefix, not the client's ZIP list: it also covers Beaumont, College Station and Victoria.
+
 ### Holiday Season deadline phases
 
 - Source: `PHASES` in `public/holiday/js/config.js`, read by `main.js`. One phase today:
