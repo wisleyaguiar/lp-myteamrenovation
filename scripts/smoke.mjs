@@ -90,11 +90,13 @@ const validLead = () => ({
 });
 
 const validHolidayLead = () => ({
-  first_name: "Smoke",
+  name: "Smoke Holiday",
   phone: "(281) 555-0100",
   zip: "77494",
-  email: "",
-  project_type: "Replace a tub with a walk-in shower",
+  email: "smoke@example.com",
+  summary: "Replace a tub with a walk-in shower",
+  budget: "20000",
+  start_weeks: "2",
   event_id: crypto.randomUUID(),
   page_url: "https://myteamrenovation.com/holiday/",
   utm_source: "facebook",
@@ -203,7 +205,7 @@ try {
     check(
       `${path} → 200 com o form e sem caminho relativo`,
       res.status === 200 &&
-        holidayHtml.includes('name="project_type"') &&
+        holidayHtml.includes('name="start_weeks"') &&
         !/(?:href|src|srcset|content)="(?:assets|css|js|privacy|thank-you)\//.test(holidayHtml),
       `status ${res.status}`,
     );
@@ -248,10 +250,12 @@ try {
   check("Holiday lead válido → 200 ok", res.status === 200 && (await res.json()).ok === true);
   check(
     "Holiday payload ao n8n",
-    holidaySent.first_name === "Smoke" &&
+    holidaySent.name === "Smoke Holiday" &&
       holidaySent.phone === "+12815550100" &&
       holidaySent.email === "smoke.holiday@example.com" &&
-      holidaySent.project_type === holiday.project_type &&
+      holidaySent.summary === holiday.summary &&
+      holidaySent.budget === 20000 &&
+      holidaySent.start_weeks === "2" &&
       holidaySent.zip === "77494" &&
       holidaySent.utm_source === "facebook" &&
       holidaySent.event_id === holiday.event_id &&
@@ -259,17 +263,20 @@ try {
       !Number.isNaN(Date.parse(holidaySent.submitted_at)),
     JSON.stringify(holidaySent),
   );
-  res = await post(app, validHolidayLead(), HOLIDAY);
-  check("Holiday sem e-mail → 200", res.status === 200, `status ${res.status}`);
 
   for (const [field, value] of [
     ["phone", "555-0100"],
     ["phone", "(181) 555-0100"],
     ["zip", "7749"],
     ["email", "not-an-email"],
-    ["project_type", "Kitchen"],
+    ["email", ""],
+    ["summary", "ab"],
+    ["budget", "7000"],
+    ["budget", "51000"],
+    ["budget", ""],
+    ["start_weeks", "5"],
     ["event_id", "x"],
-    ["first_name", " "],
+    ["name", " "],
   ]) {
     res = await post(app, { ...validHolidayLead(), [field]: value }, HOLIDAY);
     const j = await res.json().catch(() => ({}));
@@ -386,8 +393,9 @@ try {
   const holidayEv =
     metaHits.length === before + 1 ? JSON.parse(metaHits.at(-1).body).data?.[0] : {};
   check(
-    "CAPI Holiday sem e-mail: sem em, com ph e event_source_url",
-    !holidayEv?.user_data?.em &&
+    "CAPI Holiday: em, ph e event_source_url, sem valor de orçamento",
+    holidayEv?.user_data?.em?.[0] === sha("smoke@example.com") &&
+      !JSON.stringify(holidayEv).includes("20000") &&
       holidayEv?.user_data?.ph?.[0] === sha("12815550100") &&
       holidayEv?.event_source_url === "https://myteamrenovation.com/holiday/",
     JSON.stringify(holidayEv),

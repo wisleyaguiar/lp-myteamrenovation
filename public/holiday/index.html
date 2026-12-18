@@ -27,10 +27,10 @@
   <link rel="preload" as="image" type="image/webp"
         imagesrcset="/holiday/assets/img/vsl-poster-360.webp 360w, /holiday/assets/img/vsl-poster-576.webp 576w"
         imagesizes="(min-width: 1024px) 320px, 72vw" fetchpriority="high">
-  <link rel="stylesheet" href="/holiday/css/styles.css?h=2">
+  <link rel="stylesheet" href="/holiday/css/styles.css?h=4">
   <script>document.documentElement.classList.add('js')</script>
-  <script src="/holiday/js/config.js?h=3"></script>
-  <script src="/holiday/js/main.js?h=2" defer></script>
+  <script src="/holiday/js/config.js?h=4"></script>
+  <script src="/holiday/js/main.js?h=4" defer></script>
 </head>
 <body data-page="home">
 <a class="skip" href="#estimate">Skip to the estimate form</a>
@@ -44,6 +44,7 @@
       <div class="tape__track"><div class="tape__fill"></div></div>
       <span class="tape__label" data-ends>ENDS XX</span>
     </div>
+    <a class="topbar__cta" href="#estimate" data-cta="topbar">Free Estimate</a>
     <a class="topbar__phone" href="tel:+18328785912" data-tel aria-label="Call (832) 878-5912">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2Z" fill="currentColor"/></svg>
       <span class="num" data-cfg="PHONE">(832) 878-5912</span>
@@ -301,6 +302,7 @@
       <details><summary>Is the estimate really free?</summary><p>Yes. Leonardo comes to your home, measures, and walks you through the options.</p></details>
       <details><summary>When does the offer end?</summary><p>It applies to contracts signed <span data-cfg="CONTRACT_DEADLINE_TEXT">XX – XX</span>.</p></details>
     </div>
+    <div class="cta-row reveal"><a class="btn" href="#estimate" data-cta="faq">Get My Free Estimate</a></div>
   </div>
 </section>
 
@@ -321,36 +323,47 @@
       <form class="form" id="lead-form" novalidate>
         <div class="row-2">
           <div class="field">
-            <label for="f-name">First name</label>
-            <input id="f-name" name="first_name" type="text" autocomplete="given-name" required maxlength="60" aria-describedby="e-name">
+            <label for="f-name">Name</label>
+            <input id="f-name" name="name" type="text" autocomplete="name" required maxlength="80" aria-describedby="e-name">
             <span class="err" id="e-name" aria-live="polite"></span>
           </div>
-          <div class="field">
-            <label for="f-phone">Mobile phone</label>
-            <input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(555) 555-5555" required maxlength="14" aria-describedby="e-phone">
-            <span class="err" id="e-phone" aria-live="polite"></span>
-          </div>
-        </div>
-        <div class="row-2">
           <div class="field">
             <label for="f-zip">ZIP code</label>
             <input id="f-zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}" maxlength="5" required aria-describedby="e-zip">
             <span class="err" id="e-zip" aria-live="polite"></span>
           </div>
+        </div>
+        <div class="row-2">
           <div class="field">
-            <label for="f-email">Email <span class="opt">(optional)</span></label>
-            <input id="f-email" name="email" type="email" autocomplete="email" maxlength="120" aria-describedby="e-email">
+            <label for="f-phone">Phone</label>
+            <input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(555) 555-5555" required maxlength="14" aria-describedby="e-phone">
+            <span class="err" id="e-phone" aria-live="polite"></span>
+          </div>
+          <div class="field">
+            <label for="f-email">Email</label>
+            <input id="f-email" name="email" type="email" autocomplete="email" required maxlength="120" aria-describedby="e-email">
             <span class="err" id="e-email" aria-live="polite"></span>
           </div>
         </div>
-        <fieldset class="field" aria-describedby="e-project">
-          <legend>What would you like to do?</legend>
-          <div class="choices">
-            <div class="choice"><input type="radio" id="p1" name="project_type" value="Replace a tub with a walk-in shower" required><label for="p1">Replace a tub with a walk-in shower</label></div>
-            <div class="choice"><input type="radio" id="p2" name="project_type" value="Remodel my master bathroom shower"><label for="p2">Remodel my master bathroom shower</label></div>
-            <div class="choice"><input type="radio" id="p3" name="project_type" value="Fully renovate my master bathroom"><label for="p3">Fully renovate my master bathroom</label></div>
+        <div class="field">
+          <label for="f-summary">Brief summary of your project</label>
+          <input id="f-summary" name="summary" type="text" placeholder="Your project in one sentence" required maxlength="200" aria-describedby="e-summary">
+          <span class="err" id="e-summary" aria-live="polite"></span>
+        </div>
+        <div class="field budget">
+          <label for="f-budget">Budget range <output class="budget__val" for="f-budget" data-budget-out>$20K</output></label>
+          <input id="f-budget" name="budget" type="range" min="8000" max="50000" step="1000" value="20000" aria-valuetext="$20,000">
+          <div class="budget__scale" aria-hidden="true"><span>$8K</span><span>$50K+</span></div>
+        </div>
+        <fieldset class="field" aria-describedby="e-start">
+          <legend>When would you like to start?</legend>
+          <div class="choices choices--row">
+            <div class="choice"><input type="radio" id="s1" name="start_weeks" value="1" required><label for="s1">1 week</label></div>
+            <div class="choice"><input type="radio" id="s2" name="start_weeks" value="2"><label for="s2">2 weeks</label></div>
+            <div class="choice"><input type="radio" id="s3" name="start_weeks" value="3"><label for="s3">3 weeks</label></div>
+            <div class="choice"><input type="radio" id="s4" name="start_weeks" value="4"><label for="s4">4 weeks</label></div>
           </div>
-          <span class="err" id="e-project" aria-live="polite"></span>
+          <span class="err" id="e-start" aria-live="polite"></span>
         </fieldset>
 
         <div class="hp" aria-hidden="true"><label for="f-company">Company</label><input id="f-company" name="company" type="text" tabindex="-1" autocomplete="off"></div>

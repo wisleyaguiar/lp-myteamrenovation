@@ -83,16 +83,18 @@ Check order: parse JSON → must be an object → honeypot `company` → `leadSc
 
 Request: JSON object validated by `holidayLeadSchema` (`src/lib/holiday-lead.server.ts`). Not `.strict()`: unknown keys are dropped.
 
-| Field                                                                                                  | Rule                                                                                                                  |
-| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| `first_name`                                                                                           | trimmed, 1–60 chars                                                                                                   |
-| `phone`                                                                                                | normalized to E.164; must match `^\+1[2-9]\d{9}$`                                                                     |
-| `zip`                                                                                                  | exactly 5 digits                                                                                                      |
-| `email`                                                                                                | optional; trimmed, lowercased, max 120; valid email when non-empty                                                    |
-| `project_type`                                                                                         | enum: `Replace a tub with a walk-in shower`, `Remodel my master bathroom shower`, `Fully renovate my master bathroom` |
-| `event_id`                                                                                             | `^[\w-]{6,64}$`                                                                                                       |
-| `page_url`, `landing_url`, `referrer`                                                                  | optional, cut to 500 chars                                                                                            |
-| `fbp`, `fbc`, `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, `fbclid`, `gclid` | optional, cut to 200 chars (`fbc` 400)                                                                                |
+| Field                                                                                                  | Rule                                                |
+| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| `name`                                                                                                 | trimmed, 2–80 chars                                 |
+| `phone`                                                                                                | normalized to E.164; must match `^\+1[2-9]\d{9}$`   |
+| `zip`                                                                                                  | exactly 5 digits                                    |
+| `email`                                                                                                | required; trimmed, lowercased, max 120; valid email |
+| `summary`                                                                                              | trimmed, 3–200 chars                                |
+| `budget`                                                                                               | coerced to integer; 8000–50000 (50000 = "$50K+")    |
+| `start_weeks`                                                                                          | enum: `1`, `2`, `3`, `4`                            |
+| `event_id`                                                                                             | `^[\w-]{6,64}$`                                     |
+| `page_url`, `landing_url`, `referrer`                                                                  | optional, cut to 500 chars                          |
+| `fbp`, `fbc`, `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, `fbclid`, `gclid` | optional, cut to 200 chars (`fbc` 400)              |
 
 Attribution fields are truncated, never rejected.
 
@@ -100,11 +102,13 @@ Request example (fixture `validHolidayLead()` in `scripts/smoke.mjs`; `cta` is n
 
 ```json
 {
-  "first_name": "Smoke",
+  "name": "Smoke Holiday",
   "phone": "(281) 555-0100",
   "zip": "77494",
-  "email": "",
-  "project_type": "Replace a tub with a walk-in shower",
+  "email": "smoke@example.com",
+  "summary": "Replace a tub with a walk-in shower",
+  "budget": "20000",
+  "start_weeks": "2",
   "event_id": "5d0e7a1b-9c2f-4e8a-b6d3-1f4a7c9e2b80",
   "page_url": "https://myteamrenovation.com/holiday/",
   "utm_source": "facebook",

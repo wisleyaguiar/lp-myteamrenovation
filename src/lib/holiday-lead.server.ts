@@ -7,12 +7,6 @@ import { sendCapiLead } from "@/lib/meta-capi.server";
 
 const WEBHOOK_TIMEOUT_MS = 15_000; // o n8n só responde depois do Kommo
 
-const HOLIDAY_PROJECTS = [
-  "Replace a tub with a walk-in shower",
-  "Remodel my master bathroom shower",
-  "Fully renovate my master bathroom",
-] as const;
-
 // Atribuição é cortada, não recusada: UTM longa não pode derrubar o lead.
 const cut = (max: number) =>
   z
@@ -21,7 +15,7 @@ const cut = (max: number) =>
     .transform((s) => (s ?? "").trim().slice(0, max));
 
 const holidayLeadSchema = z.object({
-  first_name: z.string().trim().min(1).max(60),
+  name: z.string().trim().min(2).max(80),
   phone: z
     .string()
     .transform(normalizePhoneE164)
@@ -30,14 +24,10 @@ const holidayLeadSchema = z.object({
     .string()
     .trim()
     .regex(/^\d{5}$/),
-  email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .max(120)
-    .refine((v) => v === "" || z.string().email().safeParse(v).success)
-    .default(""),
-  project_type: z.enum(HOLIDAY_PROJECTS),
+  email: z.string().trim().toLowerCase().max(120).email(),
+  summary: z.string().trim().min(3).max(200),
+  budget: z.coerce.number().int().min(8000).max(50000), // 50000 = "$50K+"
+  start_weeks: z.enum(["1", "2", "3", "4"]),
   event_id: z.string().regex(/^[\w-]{6,64}$/),
   page_url: cut(500),
   fbp: cut(200),

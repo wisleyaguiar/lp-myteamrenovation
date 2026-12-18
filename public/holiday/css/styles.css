@@ -748,3 +748,45 @@ html, body { overflow-x: clip; }
 /* Holiday Season wordmark: longer word, same look, slightly smaller so it fits */
 .bf-mark { font-size: clamp(1.75rem, 8.6vw, 3.25rem); }
 @media (min-width: 1024px) { .bf-mark { font-size: clamp(2.375rem, 3.1vw, 2.9rem); } }
+
+/* ===== Form v2: budget slider + start weeks ===== */
+.budget label { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.budget__val { font-size: 1.25rem; font-weight: 800; letter-spacing: 0; color: var(--mtr-gold-lo); }
+.budget input[type="range"] {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0;
+  background: transparent; cursor: pointer; touch-action: pan-y;
+  --p: 28.57%;
+}
+.budget input[type="range"]::-webkit-slider-runnable-track {
+  height: 8px; border: 1px solid var(--line-light);
+  background: linear-gradient(90deg, var(--mtr-gold-lo) var(--p), var(--mtr-ivory) var(--p));
+}
+.budget input[type="range"]::-moz-range-track { height: 8px; border: 1px solid var(--line-light); background: var(--mtr-ivory); }
+.budget input[type="range"]::-moz-range-progress { height: 8px; background: var(--mtr-gold-lo); }
+.budget input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 28px; height: 28px; margin-top: -11px; border-radius: 50%;
+  background: var(--mtr-white); border: 3px solid var(--mtr-gold-lo); box-shadow: 0 2px 6px rgba(0,0,0,.18);
+}
+.budget input[type="range"]::-moz-range-thumb {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--mtr-white); border: 3px solid var(--mtr-gold-lo); box-shadow: 0 2px 6px rgba(0,0,0,.18);
+}
+.budget input[type="range"]:focus-visible { outline: 3px solid var(--mtr-gold-lo); outline-offset: 2px; }
+.budget__scale { display: flex; justify-content: space-between; font-size: .8125rem; color: var(--mtr-ink-2); margin-top: -4px; }
+.choices--row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 520px) { .choices--row { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.choices--row .choice label { justify-content: center; gap: 8px; padding: 10px 8px; white-space: nowrap; }
+.choices--row .choice label::before { width: 16px; height: 16px; box-shadow: inset 0 0 0 3px var(--mtr-white); }
+
+/* quick CTAs to the form */
+.cta-row { display: flex; justify-content: center; margin-top: 32px; }
+.topbar__cta { display: none; }
+@media (min-width: 1024px) {
+  .topbar__cta {
+    grid-area: cta; display: inline-flex; align-items: center; min-height: 38px; padding: 0 16px;
+    font-size: .8125rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; text-decoration: none;
+    color: var(--bf-black); background: var(--mtr-gold); white-space: nowrap;
+  }
+  .topbar__cta:hover { filter: brightness(1.08); }
+  .topbar__inner { grid-template-columns: auto auto 1fr auto auto; grid-template-areas: "tag offer tape cta phone"; }
+}

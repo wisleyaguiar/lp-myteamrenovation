@@ -75,19 +75,21 @@ Check order: parse JSON → object check → honeypot → `leadSchema`. An inval
 
 Source: `src/lib/holiday-lead.server.ts`.
 
-| Field                                                                                         | Rule                                 | Failure                     |
-| --------------------------------------------------------------------------------------------- | ------------------------------------ | --------------------------- |
-| `first_name`                                                                                  | trimmed, 1–60 chars                  | 422 `invalid`, field listed |
-| `phone`                                                                                       | E.164, must match `^\+1[2-9]\d{9}$`  | 422 `invalid`, field listed |
-| `zip`                                                                                         | exactly 5 digits                     | 422 `invalid`, field listed |
-| `email`                                                                                       | optional; valid email when non-empty | 422 `invalid`, field listed |
-| `project_type`                                                                                | one of 3 enum values                 | 422 `invalid`, field listed |
-| `event_id`                                                                                    | `^[\w-]{6,64}$`                      | 422 `invalid`, field listed |
-| attribution (`utm_*`, `fbclid`, `gclid`, `page_url`, `landing_url`, `referrer`, `fbp`, `fbc`) | optional, truncated                  | never rejected              |
+| Field                                                                                         | Rule                                  | Failure                     |
+| --------------------------------------------------------------------------------------------- | ------------------------------------- | --------------------------- |
+| `name`                                                                                        | trimmed, 2–80 chars                   | 422 `invalid`, field listed |
+| `phone`                                                                                       | E.164, must match `^\+1[2-9]\d{9}$`   | 422 `invalid`, field listed |
+| `zip`                                                                                         | exactly 5 digits                      | 422 `invalid`, field listed |
+| `email`                                                                                       | required; valid email                 | 422 `invalid`, field listed |
+| `summary`                                                                                     | trimmed, 3–200 chars                  | 422 `invalid`, field listed |
+| `budget`                                                                                      | integer, 8000–50000 (50000 = "$50K+") | 422 `invalid`, field listed |
+| `start_weeks`                                                                                 | one of `1`, `2`, `3`, `4`             | 422 `invalid`, field listed |
+| `event_id`                                                                                    | `^[\w-]{6,64}$`                       | 422 `invalid`, field listed |
+| attribution (`utm_*`, `fbclid`, `gclid`, `page_url`, `landing_url`, `referrer`, `fbp`, `fbc`) | optional, truncated                   | never rejected              |
 
 - Honeypot: non-empty `company` → 200 `{"ok":true}`, nothing forwarded.
 - Forward: all parsed fields except `fbp` and `fbc`, plus `submitted_at`, sent to `HOLIDAY_LEAD_WEBHOOK_URL` (timeout 15 s; n8n replies only after Kommo).
-- CAPI: sent after the n8n 2xx. `eventSourceUrl` = `page_url`. `em` is omitted when email is empty.
+- CAPI: sent after the n8n 2xx. `eventSourceUrl` = `page_url`. The budget is not sent to Meta.
 - Client (`public/holiday/js/main.js`): reads `api/lead` from `public/holiday/js/config.js` (`LEAD_ENDPOINT`). Only an HTTP 2xx with `ok: true` redirects to `thank-you/?eid=`. Any other result shows a call-to-phone message.
 - `/` and `/holiday` differ on validation: `/` returns 400 with one field. `/holiday` returns 422 with every failing field.
 

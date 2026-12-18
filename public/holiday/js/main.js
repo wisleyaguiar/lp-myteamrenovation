@@ -419,6 +419,7 @@
   /* ---------- Form ---------- */
   if (!form) return;
   var phone = $('#f-phone'), zip = $('#f-zip');
+  zip.addEventListener('input', function () { zip.value = zip.value.replace(/\D/g, '').slice(0, 5); });
   var formatPhone = function (v) {
     var d = v.replace(/\D/g, '');
     if (d.length === 11 && d[0] === '1') d = d.slice(1);
@@ -428,15 +429,26 @@
     return '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6);
   };
   phone.addEventListener('input', function () { phone.value = formatPhone(phone.value); });
-  zip.addEventListener('input', function () { zip.value = zip.value.replace(/\D/g, '').slice(0, 5); });
+
+  // budget slider: live value + filled track
+  var budget = $('#f-budget'), budgetOut = $('[data-budget-out]');
+  var paintBudget = function () {
+    var v = +budget.value, min = +budget.min, max = +budget.max;
+    var k = v >= max ? '$' + (max / 1000) + 'K+' : '$' + (v / 1000) + 'K';
+    budgetOut.textContent = k;
+    budget.setAttribute('aria-valuetext', v >= max ? '$50,000 or more' : '$' + v.toLocaleString('en-US'));
+    budget.style.setProperty('--p', ((v - min) / (max - min) * 100) + '%');
+  };
+  if (budget) { budget.addEventListener('input', paintBudget); paintBudget(); }
 
   var rules = {
-    first_name: function (v) { return v.trim().length >= 1 ? '' : 'Please enter your first name.'; },
-    phone: function (v) { var d = v.replace(/\D/g, ''); return d.length === 10 && /^[2-9]/.test(d) ? '' : 'Please enter a 10-digit US mobile number.'; },
+    name: function (v) { return v.trim().length >= 2 ? '' : 'Please enter your name.'; },
     zip: function (v) { return /^\d{5}$/.test(v) ? '' : 'Please enter a 5-digit ZIP code.'; },
-    email: function (v) { return !v || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? '' : 'Please check your email, or leave it blank.'; }
+    phone: function (v) { var d = v.replace(/\D/g, ''); return d.length === 10 && /^[2-9]/.test(d) ? '' : 'Please enter a 10-digit US mobile number.'; },
+    email: function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? '' : 'Please enter a valid email.'; },
+    summary: function (v) { return v.trim().length >= 3 ? '' : 'Please sum up your project in one sentence.'; }
   };
-  var errId = { first_name: 'e-name', phone: 'e-phone', zip: 'e-zip', email: 'e-email' };
+  var errId = { name: 'e-name', zip: 'e-zip', phone: 'e-phone', email: 'e-email', summary: 'e-summary' };
   function validate(showAll) {
     var firstBad = null;
     Object.keys(rules).forEach(function (n) {
@@ -447,10 +459,10 @@
       }
       if (msg && !firstBad) firstBad = input;
     });
-    var pt = form.querySelector('input[name="project_type"]:checked');
-    var pe = document.getElementById('e-project');
-    if (showAll) pe.textContent = pt ? '' : 'Please choose one option.';
-    if (!pt && !firstBad) firstBad = form.querySelector('input[name="project_type"]');
+    var pt = form.querySelector('input[name="start_weeks"]:checked');
+    var pe = document.getElementById('e-start');
+    if (showAll) pe.textContent = pt ? '' : 'Please choose when you would like to start.';
+    if (!pt && !firstBad) firstBad = form.querySelector('input[name="start_weeks"]');
     return firstBad;
   }
   Object.keys(rules).forEach(function (n) {
@@ -458,8 +470,8 @@
       if (form.elements[n].value) { form.elements[n].setAttribute('aria-invalid', 'false'); validate(false); }
     });
   });
-  $$('input[name="project_type"]', form).forEach(function (r) {
-    r.addEventListener('change', function () { document.getElementById('e-project').textContent = ''; });
+  $$('input[name="start_weeks"]', form).forEach(function (r) {
+    r.addEventListener('change', function () { document.getElementById('e-start').textContent = ''; });
   });
 
   var uuid = function () {
