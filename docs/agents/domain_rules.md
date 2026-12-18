@@ -9,7 +9,8 @@
 - Brand: My Team Renovation, an owner-led, locally owned, family-operated home remodeling business. Leonardo Brandão is the owner (`src/routes/__root.tsx` meta; `README.md`).
 - Services offered: bathroom, flooring, kitchen, custom carpentry, general repairs and painting (`SERVICE_OPTIONS` in `src/lib/lead-schema.ts`).
 - Commitments stated on the page: single bathroom in 5 days, daily cleanups, 1-year warranty, fixed price with change orders (`src/components/landing/sections.tsx`, `src/components/landing/interactive.tsx`).
-- Lead intake: two forms. `/` uses `ContactFormSection` (`src/components/landing/interactive.tsx`). `/holiday` uses the static form in `public/holiday/js/main.js`. Both POST JSON to a server route that forwards to n8n. This repo stores no leads.
+- Lead intake: two forms. `/` uses `ContactFormSection` (`src/components/landing/interactive.tsx`). `/holiday` uses the static form in `public/holiday/index.html`, driven by `public/holiday/js/main.js`. Both POST JSON to a server route that forwards to n8n. This repo stores no leads.
+- `/holiday` replaced the Black Friday LP. `/blackfriday/**` redirects to `/holiday/**` (`nitro.routeRules` in `vite.config.ts`).
 
 ### Lead schema (`/` form)
 
@@ -54,18 +55,18 @@ export const leadSchema = z
 
 ### Lead forwarding (`POST /api/lead`)
 
-| Condition                      | Status | Body                                                       | n8n called | Meta CAPI |
-| ------------------------------ | ------ | ---------------------------------------------------------- | ---------- | --------- |
-| Body is not valid JSON         | 400    | `validation_failed`, field `body`, "must be valid JSON"    | no         | no        |
-| Valid JSON, not an object      | 400    | `validation_failed`, field `body`, "must be a JSON object" | no         | no        |
-| `company` non-empty (honeypot) | 200    | `{"ok":true}`                                              | no         | no        |
-| Schema fails                   | 400    | `validation_failed`, field = first failing key             | no         | no        |
+| Condition                      | Status | Body                                                       | n8n called | Meta CAPI      |
+| ------------------------------ | ------ | ---------------------------------------------------------- | ---------- | -------------- |
+| Body is not valid JSON         | 400    | `validation_failed`, field `body`, "must be valid JSON"    | no         | no             |
+| Valid JSON, not an object      | 400    | `validation_failed`, field `body`, "must be a JSON object" | no         | no             |
+| `company` non-empty (honeypot) | 200    | `{"ok":true}`                                              | no         | no             |
+| Schema fails                   | 400    | `validation_failed`, field = first failing key             | no         | no             |
+| `LEAD_WEBHOOK_URL` unset       | 503    | `lead_destination_unavailable`                             | no         | no             |
+| n8n non-2xx                    | 502    | `upstream_error`                                           | yes        | no             |
+| n8n timeout (10 s)             | 504    | `upstream_timeout`                                         | yes        | no             |
+| n8n 2xx                        | 200    | `{"ok":true}`                                              | yes        | yes, after 2xx |
 
 Check order: parse JSON → object check → honeypot → `leadSchema`. An invalid body with `company` filled returns 200.
-| `LEAD_WEBHOOK_URL` unset | 503 | `lead_destination_unavailable` | no | no |
-| n8n non-2xx | 502 | `upstream_error` | yes | no |
-| n8n timeout (10 s) | 504 | `upstream_timeout` | yes | no |
-| n8n 2xx | 200 | `{"ok":true}` | yes | yes, after 2xx |
 
 - Forwarded keys to n8n: `full_name`, `phone` (E.164), `email`, `service`, `zip`, `submitted_at`, `event_id`.
 - Meta CAPI Lead fires only after n8n 2xx (`src/lib/lead.server.ts`). CAPI failure logs only and never changes the response.
@@ -92,6 +93,39 @@ Source: `src/lib/holiday-lead.server.ts`.
 - CAPI: sent after the n8n 2xx. `eventSourceUrl` = `page_url`. The budget is not sent to Meta.
 - Client (`public/holiday/js/main.js`): reads `api/lead` from `public/holiday/js/config.js` (`LEAD_ENDPOINT`). Only an HTTP 2xx with `ok: true` redirects to `thank-you/?eid=`. Any other result shows a call-to-phone message.
 - `/` and `/holiday` differ on validation: `/` returns 400 with one field. `/holiday` returns 422 with every failing field.
+- Client form (`public/holiday/index.html`, `public/holiday/js/main.js`) has `name`, `zip`, `phone`, `email`, `summary`, `budget`, `start_weeks`, and the hidden honeypot `company`. Client rules (`rules` + `validate()` in `main.js`):
+  - `name` ≥ 2 chars. `zip` 5 digits (input strips non-digits). `summary` ≥ 3 chars. `email` matches `^[^\s@]+@[^\s@]+\.[^\s@]{2,}$`.
+  - `phone` 10 digits, first digit 2–9; the input formats as `(281) 555-0100`.
+  - `start_weeks` radio (`1`–`4` weeks) is required.
+  - Submit adds `fbp`, `fbc`, `page_url`, `cta` (`mtr_cta` or `form`) and the stored attribution. The server schema drops `cta`.
+- Budget slider `#f-budget`: min 8000, max 50000, step 1000, default 20000. The label shows `$20K`; at the max it shows `$50K+`.
+- Offer (`<title>` and description meta in `public/holiday/index.html`): 15% off any shower renovation this Holiday Season, new shower in up to five working days, Katy, TX.
+
+### Holiday Season deadline phases
+
+- Source: `PHASES` in `public/holiday/js/config.js`, read by `main.js`. One phase today:
+
+| `start`                     | `end`                       | `contract` label |
+| --------------------------- | --------------------------- | ---------------- |
+| `2026-12-01T00:00:00-06:00` | `2026-12-31T23:59:59-06:00` | `Dec 1 – Dec 31` |
+
+- Current phase = first phase whose `end` is not past. If all ended, the last phase.
+- Countdown tape refreshes every 60 s. Dates format in `America/Chicago`. Label: `ENDS DEC 31 · N DAYS LEFT`, or `LAST DAY` at 1 day or less.
+- Past the current `end` but before the last `end`: `main.js` reloads the page to pick the next phase.
+- Past the last `end`: label `OFFER ENDED`, class `offer-ended` on `<html>`, and every `[data-offer]` text becomes its `data-ended` value (for example "Book your free estimate").
+- `handleHolidayLead` has no date check. It validates the payload only (`src/lib/holiday-lead.server.ts`).
+- To extend, add `{ start, end, contract }` to `PHASES`.
+
+### Holiday Season VSL
+
+- Config: `VSL` in `public/holiday/js/config.js`. `provider` `vimeo`, `url` `https://vimeo.com/1251877228`, 576×1024 (vertical 9:16), `duration` `45 SEC`, `poster` `null` (cover is `public/holiday/assets/img/vsl-poster-576.jpg`, set in `index.html`).
+- Facade: `button[data-vsl]` shows the cover and the label `WATCH · 45 SEC`. No player loads until the visitor clicks.
+- Click on provider `vimeo` (`startVimeo()` in `main.js`):
+  - Parses the video id from the URL. A `/HASH` suffix becomes `&h=`.
+  - Inserts an iframe `https://player.vimeo.com/video/1251877228?controls=0&autoplay=1&playsinline=1&title=0&byline=0&portrait=0&dnt=1&quality=1080p` with its own play/pause and mute buttons.
+  - Loads `https://player.vimeo.com/api/player.js`. If the browser blocks autoplay with sound (iOS), playback starts muted.
+- Events: the first click fires `fbq('track','ViewContent',{content_name:'VSL'})` and `gtag('event','video_start',{video_title:'VSL'})`, once (`played` guard). `/holiday` has no 25/50/75/95 progress events.
+- Providers `youtube`, `wistia`, and `mp4` also resolve in `embedUrl()`. They fire the same two events.
 
 ### Browser Lead dedupe
 
@@ -107,7 +141,8 @@ Source: `src/lib/holiday-lead.server.ts`.
 - Server CAPI (both forms) is controlled by the env vars `META_PIXEL_ID` and `META_CAPI_ACCESS_TOKEN` (both required, `src/lib/meta-capi.server.ts`). It does not read `config.js`, so the Holiday Season browser Pixel and the server CAPI can use different IDs.
 - Scripts are injected by the root route `head` (`src/routes/__root.tsx`). With no ID configured, no script is added.
 - VSL URL (`VSL_VIDEO_URL`) must parse as `https:`, else `null`.
-- VSL events: play fires once. Progress fires at 25, 50, 75, and 95 percent of duration, each once per page load (`src/components/landing/vsl.tsx`, `src/lib/tracking.ts`).
+- `/holiday` GA4: `GA4_ID` in `config.js` is `"XX"` today. `isSet()` treats any value containing `XX` as unset, so GA4 does not load there.
+- VSL events on `/`: play fires once. Progress fires at 25, 50, 75, and 95 percent of duration, each once per page load (`src/components/landing/vsl.tsx`, `src/lib/tracking.ts`). `/holiday` VSL events: see "Holiday Season VSL".
 
 ### Service catalog (form options)
 

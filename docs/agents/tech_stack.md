@@ -21,6 +21,7 @@
 | Forms           | Contact form uses `FormData` + `leadSchema.safeParse`; `react-hook-form` ^7.71.2 is installed but only used by `src/components/ui/form.tsx`                                                                                                                                                      | `src/components/landing/interactive.tsx`                   |
 | Package manager | npm (`package-lock.json`, `npm ci` in Dockerfile); `bun.lock` + `bunfig.toml` also committed                                                                                                                                                                                                     | repo root                                                  |
 | Lint/format     | ESLint ^9.32.0 flat config + typescript-eslint, Prettier ^3.7.3                                                                                                                                                                                                                                  | `eslint.config.js`, `.prettierrc`                          |
+| Holiday LP      | Static HTML/CSS + vanilla JS, no bundler, no dependencies; excluded from ESLint and Prettier                                                                                                                                                                                                     | `public/holiday/js/main.js`, `eslint.config.js` `ignores`  |
 | Commands        | `dev` `vite dev`; `build` `vite build`; `build:dev` `vite build --mode development`; `start` `node .output/server/index.mjs`; `preview` `vite preview`; `lint` `eslint .`; `format` `prettier --write .`; `assets:download` `node scripts/download-assets.mjs`; `smoke` `node scripts/smoke.mjs` | `package.json` scripts                                     |
 
 ### Tests
@@ -37,17 +38,18 @@
 
 ### External integrations
 
-| System                        | Client wiring                                                                                                                                             |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| n8n lead webhook              | `fetch` in `src/lib/lead.server.ts`, env `LEAD_WEBHOOK_URL`                                                                                               |
-| n8n Holiday Season webhook    | `fetch` in `src/lib/holiday-lead.server.ts`, env `HOLIDAY_LEAD_WEBHOOK_URL`                                                                               |
-| Meta Graph API `v23.0` (CAPI) | `fetch` in `src/lib/meta-capi.server.ts`; needs both env `META_PIXEL_ID` and `META_CAPI_ACCESS_TOKEN`, `META_CAPI_TEST_EVENT_CODE`, `META_CAPI_BASE_URL`  |
-| Meta Pixel (browser)          | `pixelSnippet()` in `src/lib/tracking.ts`, injected by `src/routes/__root.tsx` for `/`; `/holiday` uses the `config.js` ID in `public/holiday/js/main.js` |
-| Google Analytics 4 (browser)  | `gtagSnippet()` in `src/lib/tracking.ts`, `<script src>` in `src/routes/__root.tsx`, env `GA4_MEASUREMENT_ID`                                             |
-| Coolify deploy API            | `curl -f -sS -X POST` in `.github/workflows/coolify-deploy.yml`, secret `COOLIFY_API_TOKEN`                                                               |
-| Lovable error events          | `window.__lovableEvents.captureException` in `src/lib/lovable-error-reporting.ts`                                                                         |
-| Lovable preview assets        | `node:https` `get` in `scripts/download-assets.mjs`                                                                                                       |
-| Google Fonts                  | `<link rel="stylesheet">` in `src/routes/__root.tsx`                                                                                                      |
+| System                        | Client wiring                                                                                                                                                |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| n8n lead webhook              | `fetch` in `src/lib/lead.server.ts`, env `LEAD_WEBHOOK_URL`                                                                                                  |
+| n8n Holiday Season webhook    | `fetch` in `src/lib/holiday-lead.server.ts`, env `HOLIDAY_LEAD_WEBHOOK_URL`                                                                                  |
+| Meta Graph API `v23.0` (CAPI) | `fetch` in `src/lib/meta-capi.server.ts`; needs both env `META_PIXEL_ID` and `META_CAPI_ACCESS_TOKEN`, `META_CAPI_TEST_EVENT_CODE`, `META_CAPI_BASE_URL`     |
+| Meta Pixel (browser)          | `pixelSnippet()` in `src/lib/tracking.ts`, injected by `src/routes/__root.tsx` for `/`; `/holiday` uses the `config.js` ID in `public/holiday/js/main.js`    |
+| Google Analytics 4 (browser)  | `gtagSnippet()` in `src/lib/tracking.ts`, `<script src>` in `src/routes/__root.tsx`, env `GA4_MEASUREMENT_ID`                                                |
+| Coolify deploy API            | `curl -f -sS -X POST` in `.github/workflows/coolify-deploy.yml`, secret `COOLIFY_API_TOKEN`                                                                  |
+| Lovable error events          | `window.__lovableEvents.captureException` in `src/lib/lovable-error-reporting.ts`                                                                            |
+| Lovable preview assets        | `node:https` `get` in `scripts/download-assets.mjs`                                                                                                          |
+| Google Fonts                  | `<link rel="stylesheet">` in `src/routes/__root.tsx`                                                                                                         |
+| Vimeo player (`/holiday` VSL) | iframe + `https://player.vimeo.com/api/player.js` injected by `startVimeo()` in `public/holiday/js/main.js`; video id in `public/holiday/js/config.js` `VSL` |
 
 ## Related documents
 

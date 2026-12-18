@@ -63,19 +63,19 @@ Forwarded to the `LEAD_WEBHOOK_URL` n8n webhook (built in `handleLead`):
 }
 ```
 
-| Case                      | Status | Body                                                                                                                                   | n8n called | Meta CAPI |
-| ------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------- | ---------- | --------- |
-| Body is not valid JSON    | 400    | `{"error":"validation_failed","field":"body","message":"Request body must be valid JSON"}`                                             | no         | no        |
-| Valid JSON, not an object | 400    | `{"error":"validation_failed","field":"body","message":"Request body must be a JSON object"}`                                          | no         | no        |
-| `company` non-empty       | 200    | `{"ok":true}`                                                                                                                          | no         | no        |
-| Schema fails              | 400    | `{"error":"validation_failed","field":"<key>","message":"<issue>"}` (`field` = first issue key if in the known field set, else `body`) | no         | no        |
+| Case                      | Status | Body                                                                                                                                   | n8n called | Meta CAPI      |
+| ------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------- | ---------- | -------------- |
+| Body is not valid JSON    | 400    | `{"error":"validation_failed","field":"body","message":"Request body must be valid JSON"}`                                             | no         | no             |
+| Valid JSON, not an object | 400    | `{"error":"validation_failed","field":"body","message":"Request body must be a JSON object"}`                                          | no         | no             |
+| `company` non-empty       | 200    | `{"ok":true}`                                                                                                                          | no         | no             |
+| Schema fails              | 400    | `{"error":"validation_failed","field":"<key>","message":"<issue>"}` (`field` = first issue key if in the known field set, else `body`) | no         | no             |
+| `LEAD_WEBHOOK_URL` unset  | 503    | `{"error":"lead_destination_unavailable"}`                                                                                             | no         | no             |
+| n8n non-2xx               | 502    | `{"error":"upstream_error"}`                                                                                                           | yes        | no             |
+| n8n no response in 10 s   | 504    | `{"error":"upstream_timeout"}`                                                                                                         | yes        | no             |
+| Network error             | 502    | `{"error":"upstream_error"}`                                                                                                           | yes        | no             |
+| n8n 2xx                   | 200    | `{"ok":true}`                                                                                                                          | yes        | yes, after 2xx |
 
 Check order: parse JSON → must be an object → honeypot `company` → `leadSchema`. An invalid body with `company` filled returns 200.
-| `LEAD_WEBHOOK_URL` unset | 503 | `{"error":"lead_destination_unavailable"}` | no | no |
-| n8n non-2xx | 502 | `{"error":"upstream_error"}` | yes | no |
-| n8n no response in 10 s | 504 | `{"error":"upstream_timeout"}` | yes | no |
-| Network error | 502 | `{"error":"upstream_error"}` | yes | no |
-| n8n 2xx | 200 | `{"ok":true}` | yes | yes, after 2xx |
 
 - CAPI failure logs `capi_failed` only. The response stays 200.
 
@@ -119,18 +119,18 @@ Request example (fixture `validHolidayLead()` in `scripts/smoke.mjs`; `cta` is n
 
 Forwarded to the `HOLIDAY_LEAD_WEBHOOK_URL` n8n webhook (→ Kommo): every parsed field except `fbp` and `fbc`, plus `submitted_at`.
 
-| Case                                     | Status | Body                                                                     | n8n called | Meta CAPI |
-| ---------------------------------------- | ------ | ------------------------------------------------------------------------ | ---------- | --------- |
-| Body is not valid JSON, or not an object | 400    | `{"ok":false,"error":"bad_json"}` (same body for both; no message field) | no         | no        |
-| `company` non-empty                      | 200    | `{"ok":true}`                                                            | no         | no        |
-| Schema fails                             | 422    | `{"ok":false,"error":"invalid","fields":["zip"]}` (all failing keys)     | no         | no        |
+| Case                                     | Status | Body                                                                     | n8n called | Meta CAPI      |
+| ---------------------------------------- | ------ | ------------------------------------------------------------------------ | ---------- | -------------- |
+| Body is not valid JSON, or not an object | 400    | `{"ok":false,"error":"bad_json"}` (same body for both; no message field) | no         | no             |
+| `company` non-empty                      | 200    | `{"ok":true}`                                                            | no         | no             |
+| Schema fails                             | 422    | `{"ok":false,"error":"invalid","fields":["zip"]}` (all failing keys)     | no         | no             |
+| `HOLIDAY_LEAD_WEBHOOK_URL` unset         | 503    | `{"ok":false,"error":"lead_destination_unavailable"}`                    | no         | no             |
+| n8n non-2xx                              | 502    | `{"ok":false,"error":"crm_failed"}`                                      | yes        | no             |
+| n8n no response in 15 s                  | 504    | `{"ok":false,"error":"upstream_timeout"}`                                | yes        | no             |
+| Network error                            | 502    | `{"ok":false,"error":"crm_failed"}`                                      | yes        | no             |
+| n8n 2xx                                  | 200    | `{"ok":true}`                                                            | yes        | yes, after 2xx |
 
 Check order: parse JSON → must be an object → honeypot `company` → `holidayLeadSchema`. An invalid body with `company` filled returns 200.
-| `HOLIDAY_LEAD_WEBHOOK_URL` unset | 503 | `{"ok":false,"error":"lead_destination_unavailable"}` | no | no |
-| n8n non-2xx | 502 | `{"ok":false,"error":"crm_failed"}` | yes | no |
-| n8n no response in 15 s | 504 | `{"ok":false,"error":"upstream_timeout"}` | yes | no |
-| Network error | 502 | `{"ok":false,"error":"crm_failed"}` | yes | no |
-| n8n 2xx | 200 | `{"ok":true}` | yes | yes, after 2xx |
 
 ### Server function: getPublicConfig
 

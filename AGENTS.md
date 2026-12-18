@@ -124,6 +124,8 @@ Names in `.env.example`. Read at runtime (Coolify environment); changing a value
 | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `POST /api/lead` returns 503 `lead_destination_unavailable` | `LEAD_WEBHOOK_URL` unset in runtime env                                                                               |
 | `/holiday` form shows call-us fallback                      | `HOLIDAY_LEAD_WEBHOOK_URL` unset or 503 from `POST /holiday/api/lead`                                                 |
+| `/holiday` form returns 422 `invalid`                       | Response `fields` lists failing inputs; compare payload with schema in `src/lib/holiday-lead.server.ts`               |
+| `/holiday` form returns 502 `crm_failed` or 504             | n8n webhook (`HOLIDAY_LEAD_WEBHOOK_URL`) errored or exceeded 15 s timeout                                             |
 | Dev lead webhook never responds                             | Dev URL uses `.../webhook-test/<id>`; responds only while n8n editor listens (`.env.example`)                         |
 | SSR 500 shows HTML error page                               | Inspect `src/server.ts` and `src/lib/error-capture.ts`                                                                |
 | Duplicate Vite plugin errors                                | Remove manually added plugins from `vite.config.ts` (header comment warns of duplicate plugins)                       |
@@ -139,6 +141,9 @@ Names in `.env.example`. Read at runtime (Coolify environment); changing a value
 - CI secret name: `COOLIFY_API_TOKEN` (`.github/workflows/coolify-deploy.yml`).
 - Production container: `HOST=0.0.0.0`, `PORT=3000` (`Dockerfile` L21-22).
 - Lead flow: `src/lib/lead.server.ts` (main) and `src/lib/holiday-lead.server.ts` (Holiday Season) forward to n8n, then fire CAPI after 2xx.
+- Holiday form fields (`src/lib/holiday-lead.server.ts`): `name` (2-80), `phone` (normalized +1 E.164), `zip` (5 digits), `email`, `summary` (3-200), `budget` (integer 8000-50000; 50000 = "$50K+"), `start_weeks` ("1"-"4"), plus tracking fields (`event_id`, `page_url`, `fbp`, `fbc`, UTM, `fbclid`, `gclid`, `landing_url`, `referrer`).
+- Holiday client treats success as HTTP 2xx with `{ ok: true }` (`public/holiday/js/main.js`). Errors: 400 `bad_json`, 422 `invalid` (with `fields`), 503 `lead_destination_unavailable`, 502 `crm_failed`, 504 `upstream_timeout`.
+- Hidden `company` input in `public/holiday/index.html` is a honeypot: `handleHolidayLead` checks it before the schema and a non-empty value returns 200 `{ ok: true }` with nothing sent. It is not in the schema; zod strips unknown keys, so it is never forwarded.
 - The ended Black Friday LP redirects: `/blackfriday/**` → 307 `/holiday/**`, keeping path and query (POST too) (`nitro.routeRules` in `vite.config.ts`).
 
 ## 5. References

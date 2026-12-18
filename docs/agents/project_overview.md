@@ -23,6 +23,7 @@ Server-renders the My Team Renovation marketing site (owner-led home remodeling,
 | Browser visitors                                     | Load `/`, `/thank-you`, `/holiday/`; submit the forms; scroll the anchored sections (`#why`, `#services`, `#process`, `#faq`, `#contact`)  |
 | Social and search crawlers                           | Read OG, Twitter, and description meta from `src/routes/__root.tsx` and `src/routes/index.tsx`                                             |
 | Google Fonts                                         | Serve Playfair Display and Inter, linked in `__root.tsx`                                                                                   |
+| Vimeo player                                         | Serves the `/holiday` VSL (video `1251877228`) as an iframe plus the `player.js` SDK, loaded on click (`public/holiday/js/main.js`)        |
 | n8n (`LEAD_WEBHOOK_URL`, `HOLIDAY_LEAD_WEBHOOK_URL`) | Receives lead JSON from `/api/lead` and `/holiday/api/lead`                                                                                |
 | Kommo CRM                                            | Receives Holiday Season leads through the n8n workflow (`src/lib/holiday-lead.server.ts` comment)                                          |
 | Meta Graph API `v23.0`                               | Receives the server `Lead` event (CAPI) after the n8n 2xx (`src/lib/meta-capi.server.ts`)                                                  |
@@ -47,8 +48,8 @@ Lead on `/`:
 
 Lead on `/holiday`:
 
-1. The browser loads the static `public/holiday/index.html`. `public/holiday/js/config.js` and `public/holiday/js/main.js` run. The Pixel ID comes from `config.js`.
-2. On submit, `main.js` collects attribution, sets `event_id`, and POSTs JSON to `api/lead`, which resolves to `/holiday/api/lead`.
+1. The browser loads the static `public/holiday/index.html` (15% off any shower renovation offer). `public/holiday/js/config.js` and `public/holiday/js/main.js` run. The Pixel ID and the deadline `PHASES` come from `config.js`. The VSL shows a cover; the Vimeo player loads only on click.
+2. On submit, `main.js` validates `name`, `zip`, `phone`, `email`, `summary`, and `start_weeks` (`budget` is a range slider with no client rule), collects attribution, sets `event_id`, and POSTs JSON to `api/lead`, which resolves to `/holiday/api/lead`.
 3. `handleHolidayLead` validates (422 on failure) and POSTs to `HOLIDAY_LEAD_WEBHOOK_URL` (n8n → Kommo).
 4. After an n8n 2xx, `sendCapiLead` posts the Meta `Lead` event. The response is `200 {"ok":true}`.
 5. `main.js` navigates to `/holiday/thank-you/?eid=…`. That page fires the browser `Lead` with the same `eid`.
@@ -58,6 +59,7 @@ Lead on `/holiday`:
 - Lead storage and CRM follow-up: this repo stores nothing. n8n and Kommo handle storage (`src/lib/lead.server.ts`, `src/lib/holiday-lead.server.ts`).
 - Asynchronous work: no queue, broker, or cron. Leads POST synchronously to n8n (`src/lib/lead.server.ts`).
 - Other app routes: `src/routes/` holds `__root.tsx`, `index.tsx`, `thank-you.tsx`, and two API routes. The Holiday Season pages are static HTML under `public/holiday/`.
+- Black Friday LP: ended. `/blackfriday/**` redirects to `/holiday/**` with path and query kept (`nitro.routeRules` in `vite.config.ts`).
 - Contact by email or website: the footer links to `mailto:contact@myteamrenovation.com` and `https://www.myteamrenovation.com` (`src/components/landing/chrome.tsx`).
 
 ## Related documents
